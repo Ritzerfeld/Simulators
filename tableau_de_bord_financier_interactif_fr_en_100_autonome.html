@@ -1,0 +1,2100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tableau de bord financier interactif</title>
+  <style>
+    /* =========================================================================
+       VARIABLES DE THÈME & RESET (100 % CSS inline, zéro dépendance externe)
+       ========================================================================= */
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-soft: #475569;
+      --text-muted: #64748b;
+      --indigo: #4f46e5;
+      --indigo-dark: #4338ca;
+      --indigo-light: #eef2ff;
+      --emerald: #059669;
+      --emerald-dark: #047857;
+      --emerald-light: #ecfdf5;
+      --amber: #d97706;
+      --amber-light: #fffbeb;
+      --rose: #e11d48;
+      --rose-light: #fff1f2;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 14px;
+    }
+
+    /* =========================================================================
+       EN-TÊTE, SÉLECTEUR FR/EN & ONGLETS
+       ========================================================================= */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--indigo), var(--emerald));
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1.2;
+      color: var(--text);
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge-offline {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--emerald);
+      background: var(--emerald-light);
+      border: 1px solid #a7f3d0;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .lang-toggle {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .lang-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-soft);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .lang-btn.active {
+      background: var(--indigo);
+      color: #ffffff;
+      box-shadow: 0 1px 4px rgba(79, 70, 229, 0.35);
+    }
+
+    .tabs-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 12px;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .tabs-bar::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text-soft);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 14px;
+      border-radius: 11px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+      flex-shrink: 0;
+      touch-action: manipulation;
+    }
+
+    .tab-btn:hover {
+      background: var(--indigo-light);
+      color: var(--indigo);
+      border-color: #c7d2fe;
+    }
+
+    .tab-btn.active {
+      background: var(--indigo);
+      color: #ffffff;
+      border-color: var(--indigo);
+      box-shadow: 0 2px 10px rgba(79, 70, 229, 0.25);
+    }
+
+    /* =========================================================================
+       LAYOUT PRINCIPAL & CARTES
+       ========================================================================= */
+    main {
+      flex: 1;
+      padding: 18px 0 40px;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .layout-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (min-width: 940px) {
+      .layout-grid {
+        grid-template-columns: 380px 1fr;
+      }
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+
+    .card-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .section-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--indigo);
+      margin: 4px 0 10px;
+    }
+
+    hr.divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 14px 0;
+    }
+
+    /* =========================================================================
+       CURSEURS, CHAMPS NUMÉRIQUES & SÉLECTEURS
+       ========================================================================= */
+    .field { margin-bottom: 14px; }
+    .field:last-child { margin-bottom: 0; }
+
+    .field-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .field-top label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-soft);
+    }
+
+    .num-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 4px 8px;
+      flex-shrink: 0;
+    }
+
+    .num-wrap input[type="number"] {
+      width: 78px;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--indigo);
+      text-align: right;
+      outline: none;
+    }
+
+    .num-wrap span {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      outline: none;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--indigo);
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--indigo);
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    select {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 10px 12px;
+      outline: none;
+      width: 100%;
+      min-height: 42px;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* =========================================================================
+       KPI CARDS
+       ========================================================================= */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 12px;
+    }
+
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi.indigo { border-color: #c7d2fe; background: linear-gradient(180deg, #ffffff, #f5f7ff); }
+    .kpi.emerald { border-color: #a7f3d0; background: linear-gradient(180deg, #ffffff, #f0fdf8); }
+    .kpi.amber { border-color: #fde68a; background: linear-gradient(180deg, #ffffff, #fffdf4); }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 21px;
+      font-weight: 800;
+      line-height: 1.2;
+      color: var(--text);
+    }
+
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .text-indigo { color: var(--indigo); }
+    .text-emerald { color: var(--emerald); }
+    .text-rose { color: var(--rose); }
+
+    /* =========================================================================
+       BOUTONS & MODULE D'OPTIMISATION
+       ========================================================================= */
+    .btn {
+      appearance: none;
+      border: none;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 15px;
+      border-radius: 10px;
+      cursor: pointer;
+      min-height: 42px;
+      transition: background 0.15s ease, transform 0.08s ease;
+      touch-action: manipulation;
+    }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary { background: var(--indigo); color: #ffffff; }
+    .btn-primary:hover { background: var(--indigo-dark); }
+
+    .btn-soft { background: var(--indigo-light); color: var(--indigo); font-size: 12px; min-height: 36px; padding: 8px 13px; }
+    .btn-soft:hover { background: #e0e7ff; }
+
+    .btn-emerald { background: var(--emerald); color: #ffffff; font-size: 12px; min-height: 38px; padding: 8px 14px; }
+    .btn-emerald:hover { background: var(--emerald-dark); }
+
+    .opt-card {
+      background: var(--surface);
+      border: 1.5px solid #c7d2fe;
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .opt-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    @media (min-width: 600px) {
+      .opt-controls {
+        flex-direction: row;
+        align-items: center;
+      }
+      .opt-controls select { flex: 1; }
+      .opt-controls .btn { white-space: nowrap; }
+    }
+
+    .opt-result {
+      display: none;
+      margin-top: 12px;
+      padding: 13px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .opt-result.show { display: flex; }
+    .opt-result.ok { background: var(--emerald-light); border-color: #a7f3d0; color: #064e3b; }
+    .opt-result.warn { background: var(--amber-light); border-color: #fde68a; color: #78350f; }
+
+    /* =========================================================================
+       GRAPHIQUES SVG & LÉGENDES
+       ========================================================================= */
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--text-soft);
+      margin-bottom: 10px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+
+    .legend-line {
+      width: 14px;
+      height: 4px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    .chart-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .chart-wrap svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* =========================================================================
+       ENCART DÉPLIABLE MÉTHODOLOGIE
+       ========================================================================= */
+    details.method-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+
+    details.method-box summary {
+      padding: 14px 18px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    details.method-box summary::-webkit-details-marker { display: none; }
+    details.method-box summary::after { content: "▼"; font-size: 10px; color: var(--text-muted); }
+    details.method-box[open] summary::after { content: "▲"; }
+
+    .method-body {
+      padding: 12px 18px 16px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-soft);
+      line-height: 1.65;
+    }
+
+    .method-body code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: var(--indigo-light);
+      color: var(--indigo-dark);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+
+    /* Toast de confirmation */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 100;
+    }
+    .toast.show { opacity: 1; }
+
+    footer {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="container">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon">€</div>
+          <div>
+            <h1 data-i18n="appTitle">Tableau de bord financier</h1>
+            <p data-i18n="appSubtitle">4 simulateurs interactifs • Solveur de points de bascule</p>
+          </div>
+        </div>
+        <div class="header-right">
+          <span class="badge-offline" data-i18n="badgeOffline">100 % autonome</span>
+          <div class="lang-toggle" role="group" aria-label="Language switcher">
+            <button type="button" class="lang-btn active" data-lang="fr">FR</button>
+            <button type="button" class="lang-btn" data-lang="en">EN</button>
+          </div>
+        </div>
+      </div>
+
+      <nav class="tabs-bar" aria-label="Financial simulators">
+        <button type="button" class="tab-btn active" data-tab="life" data-i18n="tabLife">1. Heures de Vie</button>
+        <button type="button" class="tab-btn" data-tab="inflation" data-i18n="tabInf">2. Livret vs Inflation</button>
+        <button type="button" class="tab-btn" data-tab="car" data-i18n="tabCar">3. Voiture vs Sans</button>
+        <button type="button" class="tab-btn" data-tab="immo" data-i18n="tabImmo">4. Achat vs Location</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- =====================================================================
+         ONGLET 1 : VRAI COÛT EN HEURES DE VIE
+         ===================================================================== -->
+    <section id="panel-life" class="tab-panel active">
+      <div class="layout-grid">
+        <div class="card">
+          <h2 class="card-title" data-i18n="paramsTitle">Paramètres</h2>
+          <p class="card-subtitle" data-i18n="lifeSub">Convertissez n'importe quel achat en temps de travail réel.</p>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="life-hourly" data-i18n="lifeHourlyLbl">Salaire horaire net</label>
+              <div class="num-wrap"><input type="number" id="life-hourly-num" value="15.0" min="1" step="0.5"><span>€/h</span></div>
+            </div>
+            <input type="range" id="life-hourly" min="5" max="100" step="0.5" value="15.0">
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="life-hours" data-i18n="lifeHoursLbl">Heures travaillées / semaine</label>
+              <div class="num-wrap"><input type="number" id="life-hours-num" value="38" min="1" max="80" step="1"><span>h</span></div>
+            </div>
+            <input type="range" id="life-hours" min="10" max="60" step="1" value="38">
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="life-price" data-i18n="lifePriceLbl">Prix de l'achat</label>
+              <div class="num-wrap"><input type="number" id="life-price-num" value="1200" min="0" step="50"><span>€</span></div>
+            </div>
+            <input type="range" id="life-price" min="20" max="15000" step="20" value="1200">
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="life-maint" data-i18n="lifeMaintLbl">Entretien annuel éventuel</label>
+              <div class="num-wrap"><input type="number" id="life-maint-num" value="0" min="0" step="25"><span>€/an</span></div>
+            </div>
+            <input type="range" id="life-maint" min="0" max="3000" step="25" value="0">
+            <p class="hint" data-i18n="lifeMaintHint">S'ajoute au coût sur 1 an pour visualiser l'effort complet.</p>
+          </div>
+        </div>
+
+        <div class="stack">
+          <div class="kpi-grid">
+            <div class="kpi indigo">
+              <div class="kpi-label" data-i18n="lifeKpiTime">Temps de travail (achat)</div>
+              <div class="kpi-value text-indigo" id="life-kpi-time">--</div>
+              <div class="kpi-sub" id="life-kpi-salary">--</div>
+            </div>
+            <div class="kpi emerald">
+              <div class="kpi-label" data-i18n="lifeKpiDays">Jours de travail (an 1)</div>
+              <div class="kpi-value text-emerald" id="life-kpi-days">--</div>
+              <div class="kpi-sub" id="life-kpi-days-sub">--</div>
+            </div>
+            <div class="kpi amber">
+              <div class="kpi-label" data-i18n="lifeKpiPct">Part du salaire mensuel</div>
+              <div class="kpi-value" id="life-kpi-pct">--</div>
+              <div class="kpi-sub" data-i18n="lifeKpiPctSub">Achat seul</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title" data-i18n="lifeChartTitle">Comparaison : Coût vs Salaire mensuel net</h3>
+              <button type="button" class="btn btn-soft copy-btn" data-copy="life" data-i18n="copyBtn">Copier le verdict</button>
+            </div>
+            <div class="chart-wrap" id="chart-life"></div>
+          </div>
+
+          <details class="method-box">
+            <summary data-i18n="methodTitle">Comment c'est calculé ?</summary>
+            <div class="method-body" data-i18n-html="lifeMethod"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         ONGLET 2 : LIVRET VS INFLATION
+         ===================================================================== -->
+    <section id="panel-inflation" class="tab-panel">
+      <div class="layout-grid">
+        <div class="card">
+          <h2 class="card-title" data-i18n="infParamsTitle">Paramètres d'épargne</h2>
+          <p class="card-subtitle" data-i18n="infSub">Mesurez l'impact réel de l'inflation sur votre épargne.</p>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="inf-capital" data-i18n="infCapLbl">Capital initial</label>
+              <div class="num-wrap"><input type="number" id="inf-capital-num" value="10000" min="0" step="500"><span>€</span></div>
+            </div>
+            <input type="range" id="inf-capital" min="0" max="100000" step="500" value="10000">
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="inf-monthly" data-i18n="infMonthlyLbl">Versement mensuel</label>
+              <div class="num-wrap"><input type="number" id="inf-monthly-num" value="200" min="0" step="25"><span>€/m</span></div>
+            </div>
+            <input type="range" id="inf-monthly" min="0" max="2000" step="25" value="200">
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="inf-rate" data-i18n="infRateLbl">Taux du livret</label>
+              <div class="num-wrap"><input type="number" id="inf-rate-num" value="2.0" min="0" max="15" step="0.1"><span>%/an</span></div>
+            </div>
+            <input type="range" id="inf-rate" min="0" max="8" step="0.1" value="2.0">
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="inf-infl" data-i18n="infInflLbl">Inflation annuelle</label>
+              <div class="num-wrap"><input type="number" id="inf-infl-num" value="3.0" min="0" max="15" step="0.1"><span>%/an</span></div>
+            </div>
+            <input type="range" id="inf-infl" min="0" max="10" step="0.1" value="3.0">
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="inf-years" data-i18n="infYearsLbl">Horizon</label>
+              <div class="num-wrap"><input type="number" id="inf-years-num" value="10" min="1" max="50" step="1"><span>ans</span></div>
+            </div>
+            <input type="range" id="inf-years" min="1" max="40" step="1" value="10">
+          </div>
+
+          <hr class="divider">
+          <div class="section-tag" data-i18n="advancedTag">Options avancées</div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="inf-growth" data-i18n="infGrowthLbl">Progressivité réelle des versements</label>
+              <div class="num-wrap"><input type="number" id="inf-growth-num" value="0" min="-5" max="10" step="0.5"><span>%/an</span></div>
+            </div>
+            <input type="range" id="inf-growth" min="-5" max="10" step="0.5" value="0">
+            <p class="hint" data-i18n="infGrowthHint">0 % = suit l'inflation • négatif = sous l'inflation • positif = au-dessus</p>
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="inf-mode" data-i18n="infModeLbl">Base de calcul du gain / perte</label>
+            </div>
+            <select id="inf-mode">
+              <option value="constant" data-i18n="infModeConstant">Tout actualiser (euros constants — réel)</option>
+              <option value="nominal" data-i18n="infModeNominal">Ne rien actualiser (euros courants — brut)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="stack">
+          <div class="kpi-grid">
+            <div class="kpi indigo">
+              <div class="kpi-label" data-i18n="infKpiNom">Montant nominal final</div>
+              <div class="kpi-value text-indigo" id="inf-kpi-nom">--</div>
+              <div class="kpi-sub" id="inf-kpi-contrib">--</div>
+            </div>
+            <div class="kpi emerald">
+              <div class="kpi-label" data-i18n="infKpiReal">Pouvoir d'achat réel final</div>
+              <div class="kpi-value text-emerald" id="inf-kpi-real">--</div>
+              <div class="kpi-sub" id="inf-kpi-real-sub">--</div>
+            </div>
+            <div class="kpi amber">
+              <div class="kpi-label" id="inf-kpi-diff-lbl">--</div>
+              <div class="kpi-value" id="inf-kpi-diff">--</div>
+              <div class="kpi-sub" id="inf-kpi-diff-sub">--</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title" data-i18n="infChartTitle">Évolution : Montant nominal vs Pouvoir d'achat réel</h3>
+              <button type="button" class="btn btn-soft copy-btn" data-copy="inflation" data-i18n="copyBtn">Copier le verdict</button>
+            </div>
+            <div class="legend">
+              <span class="legend-item"><span class="legend-line" style="background: var(--indigo);"></span> <span data-i18n="infLegNom">Montant nominal</span></span>
+              <span class="legend-item"><span class="legend-line" style="background: var(--emerald);"></span> <span data-i18n="infLegReal">Pouvoir d'achat réel</span></span>
+            </div>
+            <div class="chart-wrap" id="chart-inflation"></div>
+          </div>
+
+          <div class="opt-card">
+            <h3 class="card-title" data-i18n="optTitle">Optimisation : trouver le point de bascule</h3>
+            <p class="card-subtitle" style="margin-bottom: 0;" data-i18n="optInfSub">Trouvez la valeur exacte pour laquelle le gain/perte vaut 0 € selon la base sélectionnée.</p>
+            <div class="opt-controls">
+              <select id="opt-inf-var">
+                <option value="rate" data-i18n="optInfRate">Taux du livret (%)</option>
+                <option value="infl" data-i18n="optInfInfl">Inflation annuelle (%)</option>
+                <option value="growth" data-i18n="optInfGrowth">Progressivité réelle des versements (%/an)</option>
+                <option value="years" data-i18n="optInfYears">Horizon (ans)</option>
+                <option value="capital" data-i18n="optInfCap">Capital initial (€)</option>
+                <option value="monthly" data-i18n="optInfMonthly">Versement mensuel (€)</option>
+              </select>
+              <button type="button" class="btn btn-primary" id="opt-inf-btn" data-i18n="optBtn">Calculer le point de bascule</button>
+            </div>
+            <div class="opt-result" id="opt-inf-result" role="status" aria-live="polite"></div>
+          </div>
+
+          <details class="method-box">
+            <summary data-i18n="methodTitle">Comment c'est calculé ?</summary>
+            <div class="method-body" data-i18n-html="infMethod"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         ONGLET 3 : VOITURE VS SANS VOITURE
+         ===================================================================== -->
+    <section id="panel-car" class="tab-panel">
+      <div class="layout-grid">
+        <div class="card">
+          <h2 class="card-title" data-i18n="carParamsTitle">Coûts Voiture</h2>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="car-price" data-i18n="carPriceLbl">Prix d'achat du véhicule</label>
+              <div class="num-wrap"><input type="number" id="car-price-num" value="22000" min="0" step="500"><span>€</span></div>
+            </div>
+            <input type="range" id="car-price" min="2000" max="60000" step="500" value="22000">
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="car-resale" data-i18n="carResaleLbl">Valeur de revente estimée</label>
+              <div class="num-wrap"><input type="number" id="car-resale-num" value="9000" min="0" step="500"><span>€</span></div>
+            </div>
+            <input type="range" id="car-resale" min="0" max="40000" step="500" value="9000">
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="car-years" data-i18n="carYearsLbl">Durée de détention</label>
+              <div class="num-wrap"><input type="number" id="car-years-num" value="6" min="1" max="20" step="1"><span>ans</span></div>
+            </div>
+            <input type="range" id="car-years" min="1" max="15" step="1" value="6">
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="car-km" data-i18n="carKmLbl">Kilométrage annuel</label>
+              <div class="num-wrap"><input type="number" id="car-km-num" value="15000" min="0" step="500"><span>km</span></div>
+            </div>
+            <input type="range" id="car-km" min="1000" max="50000" step="500" value="15000">
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="car-cons" data-i18n="carConsLbl">Consommation</label>
+              <div class="num-wrap"><input type="number" id="car-cons-num" value="6.5" min="0" max="25" step="0.1"><span>L/100</span></div>
+            </div>
+            <input type="range" id="car-cons" min="2" max="15" step="0.1" value="6.5">
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="car-fuel" data-i18n="carFuelLbl">Prix du carburant</label>
+              <div class="num-wrap"><input type="number" id="car-fuel-num" value="1.75" min="0" max="5" step="0.05"><span>€/L</span></div>
+            </div>
+            <input type="range" id="car-fuel" min="1.0" max="3.5" step="0.05" value="1.75">
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="car-ins" data-i18n="carInsLbl">Assurance annuelle</label>
+              <div class="num-wrap"><input type="number" id="car-ins-num" value="1000" min="0" step="50"><span>€/an</span></div>
+            </div>
+            <input type="range" id="car-ins" min="200" max="3500" step="50" value="1000">
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="car-maint" data-i18n="carMaintLbl">Entretien annuel</label>
+              <div class="num-wrap"><input type="number" id="car-maint-num" value="700" min="0" step="50"><span>€/an</span></div>
+            </div>
+            <input type="range" id="car-maint" min="0" max="3000" step="50" value="700">
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="car-tax" data-i18n="carTaxLbl">Taxe &amp; contrôle technique / an</label>
+              <div class="num-wrap"><input type="number" id="car-tax-num" value="350" min="0" step="25"><span>€/an</span></div>
+            </div>
+            <input type="range" id="car-tax" min="0" max="1500" step="25" value="350">
+          </div>
+
+          <hr class="divider">
+          <div class="section-tag" data-i18n="altTag">Alternative Sans Voiture</div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="alt-transit" data-i18n="altTransitLbl">Abonnement transports / mois</label>
+              <div class="num-wrap"><input type="number" id="alt-transit-num" value="90" min="0" step="10"><span>€/m</span></div>
+            </div>
+            <input type="range" id="alt-transit" min="0" max="400" step="10" value="90">
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="alt-rental" data-i18n="altRentalLbl">Locations ponctuelles / an</label>
+              <div class="num-wrap"><input type="number" id="alt-rental-num" value="1800" min="0" step="100"><span>€/an</span></div>
+            </div>
+            <input type="range" id="alt-rental" min="0" max="10000" step="100" value="1800">
+          </div>
+        </div>
+
+        <div class="stack">
+          <div class="kpi-grid">
+            <div class="kpi indigo">
+              <div class="kpi-label" data-i18n="carKpiTotal">Coût Voiture / mois</div>
+              <div class="kpi-value text-indigo" id="car-kpi-total">--</div>
+              <div class="kpi-sub" id="car-kpi-yr">--</div>
+            </div>
+            <div class="kpi emerald">
+              <div class="kpi-label" data-i18n="altKpiTotal">Coût Sans Voiture / mois</div>
+              <div class="kpi-value text-emerald" id="alt-kpi-total">--</div>
+              <div class="kpi-sub" id="alt-kpi-yr">--</div>
+            </div>
+            <div class="kpi amber">
+              <div class="kpi-label" data-i18n="carKpiDiff">Écart mensuel</div>
+              <div class="kpi-value" id="car-kpi-diff">--</div>
+              <div class="kpi-sub" id="car-kpi-diff-sub">--</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title" data-i18n="carChartTitle">Comparaison mensuelle des coûts</h3>
+              <button type="button" class="btn btn-soft copy-btn" data-copy="car" data-i18n="copyBtn">Copier le verdict</button>
+            </div>
+            <div class="chart-wrap" id="chart-car"></div>
+          </div>
+
+          <div class="opt-card">
+            <h3 class="card-title" data-i18n="optTitle">Optimisation : trouver le point de bascule</h3>
+            <p class="card-subtitle" style="margin-bottom: 0;" data-i18n="optCarSub">Trouvez le seuil exact où Voiture et Sans Voiture reviennent au même coût mensuel.</p>
+            <div class="opt-controls">
+              <select id="opt-car-var">
+                <option value="altTransit" data-i18n="optCarTransit">Abonnement transports (€/mois)</option>
+                <option value="altRental" data-i18n="optCarRental">Locations ponctuelles (€/an)</option>
+                <option value="km" data-i18n="optCarKm">Kilométrage annuel (km)</option>
+                <option value="fuel" data-i18n="optCarFuel">Prix carburant (€/L)</option>
+                <option value="cons" data-i18n="optCarCons">Consommation (L/100km)</option>
+                <option value="ins" data-i18n="optCarIns">Assurance annuelle (€)</option>
+                <option value="maint" data-i18n="optCarMaint">Entretien annuel (€)</option>
+                <option value="price" data-i18n="optCarPrice">Prix d'achat du véhicule (€)</option>
+              </select>
+              <button type="button" class="btn btn-primary" id="opt-car-btn" data-i18n="optBtn">Calculer le point de bascule</button>
+            </div>
+            <div class="opt-result" id="opt-car-result" role="status" aria-live="polite"></div>
+          </div>
+
+          <details class="method-box">
+            <summary data-i18n="methodTitle">Comment c'est calculé ?</summary>
+            <div class="method-body" data-i18n-html="carMethod"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         ONGLET 4 : ACHAT VS LOCATION
+         ===================================================================== -->
+    <section id="panel-immo" class="tab-panel">
+      <div class="layout-grid">
+        <div class="card">
+          <h2 class="card-title" data-i18n="immoParamsTitle">Hypothèses Achat</h2>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="immo-price" data-i18n="immoPriceLbl">Prix du bien</label>
+              <div class="num-wrap"><input type="number" id="immo-price-num" value="280000" min="50000" step="5000"><span>€</span></div>
+            </div>
+            <input type="range" id="immo-price" min="80000" max="900000" step="5000" value="280000">
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="immo-fees" data-i18n="immoFeesLbl">Frais d'enreg. / notaire</label>
+              <div class="num-wrap"><input type="number" id="immo-fees-num" value="12.5" min="0" max="25" step="0.5"><span>%</span></div>
+            </div>
+            <input type="range" id="immo-fees" min="0" max="22" step="0.5" value="12.5">
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="immo-down" data-i18n="immoDownLbl">Apport personnel</label>
+              <div class="num-wrap"><input type="number" id="immo-down-num" value="50000" min="0" step="5000"><span>€</span></div>
+            </div>
+            <input type="range" id="immo-down" min="0" max="300000" step="5000" value="50000">
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="immo-rate" data-i18n="immoRateLbl">Taux d'emprunt</label>
+              <div class="num-wrap"><input type="number" id="immo-rate-num" value="3.5" min="0" max="12" step="0.1"><span>%/an</span></div>
+            </div>
+            <input type="range" id="immo-rate" min="0" max="10" step="0.1" value="3.5">
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="immo-loan-years" data-i18n="immoLoanYrsLbl">Durée du prêt</label>
+              <div class="num-wrap"><input type="number" id="immo-loan-years-num" value="20" min="5" max="35" step="1"><span>ans</span></div>
+            </div>
+            <input type="range" id="immo-loan-years" min="5" max="35" step="1" value="20">
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="immo-charges" data-i18n="immoChargesLbl">Charges propriétaire / an</label>
+              <div class="num-wrap"><input type="number" id="immo-charges-num" value="2400" min="0" step="100"><span>€/an</span></div>
+            </div>
+            <input type="range" id="immo-charges" min="0" max="12000" step="100" value="2400">
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="immo-apprec" data-i18n="immoApprecLbl">Revalorisation immobilière</label>
+              <div class="num-wrap"><input type="number" id="immo-apprec-num" value="2.0" min="-2" max="10" step="0.2"><span>%/an</span></div>
+            </div>
+            <input type="range" id="immo-apprec" min="-2" max="8" step="0.2" value="2.0">
+          </div>
+
+          <hr class="divider">
+          <div class="section-tag" data-i18n="rentTag">Location &amp; Bourse</div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="immo-rent" data-i18n="immoRentLbl">Loyer mensuel initial</label>
+              <div class="num-wrap"><input type="number" id="immo-rent-num" value="1050" min="200" step="25"><span>€/m</span></div>
+            </div>
+            <input type="range" id="immo-rent" min="300" max="3500" step="25" value="1050">
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="immo-rent-idx" data-i18n="immoRentIdxLbl">Indexation du loyer</label>
+              <div class="num-wrap"><input type="number" id="immo-rent-idx-num" value="2.0" min="0" max="8" step="0.2"><span>%/an</span></div>
+            </div>
+            <input type="range" id="immo-rent-idx" min="0" max="6" step="0.2" value="2.0">
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="immo-stock" data-i18n="immoStockLbl">Rendement boursier</label>
+              <div class="num-wrap"><input type="number" id="immo-stock-num" value="6.0" min="0" max="15" step="0.2"><span>%/an</span></div>
+            </div>
+            <input type="range" id="immo-stock" min="0" max="12" step="0.2" value="6.0">
+          </div>
+
+          <div class="field">
+            <div class="field-top">
+              <label for="immo-horizon" data-i18n="immoHorizonLbl">Horizon de simulation</label>
+              <div class="num-wrap"><input type="number" id="immo-horizon-num" value="25" min="1" max="45" step="1"><span>ans</span></div>
+            </div>
+            <input type="range" id="immo-horizon" min="5" max="40" step="1" value="25">
+          </div>
+        </div>
+
+        <div class="stack">
+          <div class="kpi-grid">
+            <div class="kpi indigo">
+              <div class="kpi-label" data-i18n="immoKpiBuy">Patrimoine net Achat</div>
+              <div class="kpi-value text-indigo" id="immo-kpi-buy">--</div>
+              <div class="kpi-sub" id="immo-kpi-pmt">--</div>
+            </div>
+            <div class="kpi emerald">
+              <div class="kpi-label" data-i18n="immoKpiRent">Patrimoine net Location</div>
+              <div class="kpi-value text-emerald" id="immo-kpi-rent">--</div>
+              <div class="kpi-sub" data-i18n="immoKpiRentSub">Portefeuille boursier final</div>
+            </div>
+            <div class="kpi amber">
+              <div class="kpi-label" data-i18n="immoKpiBreak">Année de bascule</div>
+              <div class="kpi-value" id="immo-kpi-break">--</div>
+              <div class="kpi-sub" id="immo-kpi-winner">--</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title" data-i18n="immoChartTitle">Patrimoine net année par année (Achat vs Location)</h3>
+              <button type="button" class="btn btn-soft copy-btn" data-copy="immo" data-i18n="copyBtn">Copier le verdict</button>
+            </div>
+            <div class="legend">
+              <span class="legend-item"><span class="legend-line" style="background: var(--indigo);"></span> <span data-i18n="immoLegBuy">Achat (bien net + épargne post-crédit)</span></span>
+              <span class="legend-item"><span class="legend-line" style="background: var(--emerald);"></span> <span data-i18n="immoLegRent">Location (portefeuille boursier)</span></span>
+            </div>
+            <div class="chart-wrap" id="chart-immo"></div>
+          </div>
+
+          <div class="opt-card">
+            <h3 class="card-title" data-i18n="optTitle">Optimisation : trouver le point de bascule</h3>
+            <p class="card-subtitle" style="margin-bottom: 0;" data-i18n="optImmoSub">Solveur par balayage sur grille + dichotomie à 36 itérations (test exact des entiers pour les durées).</p>
+            <div class="opt-controls">
+              <select id="opt-immo-var">
+                <option value="price" data-i18n="optImmoPrice">Prix du bien (€)</option>
+                <option value="feesPct" data-i18n="optImmoFees">Frais d'enregistrement (%)</option>
+                <option value="down" data-i18n="optImmoDown">Apport personnel (€)</option>
+                <option value="loanRate" data-i18n="optImmoRate">Taux d'emprunt (%)</option>
+                <option value="loanYears" data-i18n="optImmoLoanYrs">Durée du prêt (ans)</option>
+                <option value="chargesYr" data-i18n="optImmoCharges">Charges propriétaire annuelles (€)</option>
+                <option value="apprec" data-i18n="optImmoApprec">Revalorisation immobilière (%/an)</option>
+                <option value="rentInit" data-i18n="optImmoRent">Loyer mensuel initial (€)</option>
+                <option value="rentIdx" data-i18n="optImmoRentIdx">Indexation loyer (%/an)</option>
+                <option value="stockRate" data-i18n="optImmoStock">Rendement boursier (%/an)</option>
+                <option value="horizon" data-i18n="optImmoHorizon">Horizon de simulation (ans)</option>
+              </select>
+              <button type="button" class="btn btn-primary" id="opt-immo-btn" data-i18n="optBtn">Calculer le point de bascule</button>
+            </div>
+            <div class="opt-result" id="opt-immo-result" role="status" aria-live="polite"></div>
+          </div>
+
+          <details class="method-box">
+            <summary data-i18n="methodTitle">Comment c'est calculé ?</summary>
+            <div class="method-body" data-i18n-html="immoMethod"></div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer data-i18n="footer">Tableau de bord financier autonome • Aucun CDN externe • Tous les calculs s'exécutent localement</footer>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =========================================================================
+    // DICTIONNAIRE COMPLET FR / EN
+    // =========================================================================
+    const I18N = {
+      fr: {
+        pageTitle: 'Tableau de bord financier interactif',
+        appTitle: 'Tableau de bord financier',
+        appSubtitle: '4 simulateurs interactifs • Solveur de points de bascule',
+        badgeOffline: '100 % autonome',
+        tabLife: '1. Heures de Vie',
+        tabInf: '2. Livret vs Inflation',
+        tabCar: '3. Voiture vs Sans',
+        tabImmo: '4. Achat vs Location',
+        paramsTitle: 'Paramètres',
+        copyBtn: 'Copier le verdict',
+        copiedMsg: 'Verdict copié dans le presse-papiers',
+        methodTitle: "Comment c'est calculé ?",
+        optTitle: 'Optimisation : trouver le point de bascule',
+        optBtn: 'Calculer le point de bascule',
+        applyBtn: 'Appliquer cette valeur',
+        currentLbl: 'actuel :',
+        footer: "Tableau de bord financier autonome • Aucun CDN externe • Tous les calculs s'exécutent localement",
+        // Tab 1
+        lifeSub: "Convertissez n'importe quel achat en temps de travail réel.",
+        lifeHourlyLbl: 'Salaire horaire net',
+        lifeHoursLbl: 'Heures travaillées / semaine',
+        lifePriceLbl: "Prix de l'achat",
+        lifeMaintLbl: 'Entretien annuel éventuel',
+        lifeMaintHint: "S'ajoute au coût sur 1 an pour visualiser l'effort complet.",
+        lifeKpiTime: 'Temps de travail (achat)',
+        lifeKpiDays: 'Jours de travail (an 1)',
+        lifeKpiPct: 'Part du salaire mensuel',
+        lifeKpiPctSub: 'Achat seul',
+        lifeChartTitle: 'Comparaison : Coût vs Salaire mensuel net',
+        lifeMonthlySalSub: 'Salaire mensuel estimé :',
+        lifeDaysMaintSub: 'Achat + entretien an 1',
+        lifeDaysBaseSub: 'Base 8 h / jour',
+        lifeBarPrice: "Prix de l'achat",
+        lifeBarTotal: 'Achat + entretien (an 1)',
+        lifeBarSalary: 'Salaire mensuel net',
+        lifeMethod: "Le salaire mensuel net estimé vaut <code>salaire_horaire × heures_semaine × 4,333</code>. Le temps de travail pour l'achat est <code>prix / salaire_horaire</code>, et l'entretien annuel est ajouté sur l'année 1 (base <code>8 h / jour</code>).",
+        // Tab 2
+        infParamsTitle: "Paramètres d'épargne",
+        infSub: "Mesurez l'impact réel de l'inflation sur votre épargne.",
+        infCapLbl: 'Capital initial',
+        infMonthlyLbl: 'Versement mensuel',
+        infRateLbl: 'Taux du livret',
+        infInflLbl: 'Inflation annuelle',
+        infYearsLbl: 'Horizon',
+        advancedTag: 'Options avancées',
+        infGrowthLbl: 'Progressivité réelle des versements',
+        infGrowthHint: "0 % = suit l'inflation • négatif = sous l'inflation • positif = au-dessus",
+        infModeLbl: 'Base de calcul du gain / perte',
+        infModeConstant: 'Tout actualiser (euros constants — réel)',
+        infModeNominal: 'Ne rien actualiser (euros courants — brut)',
+        infKpiNom: 'Montant nominal final',
+        infKpiReal: "Pouvoir d'achat réel final",
+        infChartTitle: "Évolution : Montant nominal vs Pouvoir d'achat réel",
+        infLegNom: 'Montant nominal',
+        infLegReal: "Pouvoir d'achat réel",
+        infContribConst: 'Versé (actualisé) :',
+        infContribNom: 'Versé (brut) :',
+        infDiffConstLbl: 'Gain / perte réel (actualisé)',
+        infDiffNomLbl: 'Gain / perte nominal (brut)',
+        infRealWord: 'réel',
+        infNomWord: 'nominal',
+        optInfSub: 'Trouvez la valeur exacte pour laquelle le gain/perte vaut 0 € selon la base sélectionnée.',
+        optInfRate: 'Taux du livret (%)',
+        optInfInfl: 'Inflation annuelle (%)',
+        optInfGrowth: 'Progressivité réelle des versements (%/an)',
+        optInfYears: 'Horizon (ans)',
+        optInfCap: 'Capital initial (€)',
+        optInfMonthly: 'Versement mensuel (€)',
+        optInfNone: 'Aucun point de bascule trouvé entre {min} et {max}{unit} avec les paramètres actuels.',
+        infMethod: '<p><strong>Progressivité réelle :</strong> chaque année <code>y</code>, le versement mensuel nominal est multiplié par <code>((1 + inflation) × (1 + progressivité_réelle))^y</code>.</p><p style="margin-top:6px;"><strong>Tout actualiser (euros constants) :</strong> le capital final ET chaque versement sont divisés par <code>(1 + inflation)^(m/12)</code>. Dès que <code>taux = inflation</code>, le gain réel tombe à <code>0 €</code>.</p><p style="margin-top:6px;"><strong>Ne rien actualiser (euros courants) :</strong> compare directement le capital nominal final au total brut des versements.</p>',
+        // Tab 3
+        carParamsTitle: 'Coûts Voiture',
+        carPriceLbl: "Prix d'achat du véhicule",
+        carResaleLbl: 'Valeur de revente estimée',
+        carYearsLbl: 'Durée de détention',
+        carKmLbl: 'Kilométrage annuel',
+        carConsLbl: 'Consommation',
+        carFuelLbl: 'Prix du carburant',
+        carInsLbl: 'Assurance annuelle',
+        carMaintLbl: 'Entretien annuel',
+        carTaxLbl: 'Taxe & contrôle technique / an',
+        altTag: 'Alternative Sans Voiture',
+        altTransitLbl: 'Abonnement transports / mois',
+        altRentalLbl: 'Locations ponctuelles / an',
+        carKpiTotal: 'Coût Voiture / mois',
+        altKpiTotal: 'Coût Sans Voiture / mois',
+        carKpiDiff: 'Écart mensuel',
+        carChartTitle: 'Comparaison mensuelle des coûts',
+        carYrSuffix: '/ an',
+        carSaveNoCar: 'Économie sans voiture',
+        carAdvCar: 'Avantage voiture',
+        carBarTotal: 'Voiture (total mensuel)',
+        carBarDepr: '  Décote mensuelle',
+        carBarFixed: '  Ass., entretien & taxe',
+        carBarFuel: '  Carburant',
+        carBarAlt: 'Sans voiture (total)',
+        optCarSub: 'Trouvez le seuil exact où Voiture et Sans Voiture reviennent au même coût mensuel.',
+        optCarTransit: 'Abonnement transports (€/mois)',
+        optCarRental: 'Locations ponctuelles (€/an)',
+        optCarKm: 'Kilométrage annuel (km)',
+        optCarFuel: 'Prix carburant (€/L)',
+        optCarCons: 'Consommation (L/100km)',
+        optCarIns: 'Assurance annuelle (€)',
+        optCarMaint: 'Entretien annuel (€)',
+        optCarPrice: "Prix d'achat du véhicule (€)",
+        optCarNone: 'Aucun point de bascule trouvé entre {min} et {max}{unit} : une option reste moins chère sur toute la plage.',
+        carMethod: "<p><strong>Décote mensuelle :</strong> <code>Math.max(0, prix_achat − valeur_revente) / (durée × 12)</code>.</p><p style='margin-top:6px;'><strong>Coût mensuel Voiture :</strong> <code>décote + (assurance + entretien + taxe) / 12 + (km / 12) × (conso / 100) × prix_carburant</code>.</p><p style='margin-top:6px;'><strong>Sans voiture :</strong> <code>abonnement_transports + (locations_annuelles / 12)</code>.</p>",
+        // Tab 4
+        immoParamsTitle: 'Hypothèses Achat',
+        immoPriceLbl: 'Prix du bien',
+        immoFeesLbl: "Frais d'enreg. / notaire",
+        immoDownLbl: 'Apport personnel',
+        immoRateLbl: "Taux d'emprunt",
+        immoLoanYrsLbl: 'Durée du prêt',
+        immoChargesLbl: 'Charges propriétaire / an',
+        immoApprecLbl: 'Revalorisation immobilière',
+        rentTag: 'Location & Bourse',
+        immoRentLbl: 'Loyer mensuel initial',
+        immoRentIdxLbl: 'Indexation du loyer',
+        immoStockLbl: 'Rendement boursier',
+        immoHorizonLbl: 'Horizon de simulation',
+        immoKpiBuy: 'Patrimoine net Achat',
+        immoKpiRent: 'Patrimoine net Location',
+        immoKpiRentSub: 'Portefeuille boursier final',
+        immoKpiBreak: 'Année de bascule',
+        immoPmtPrefix: 'Mensualité prêt :',
+        immoYearWord: 'Année',
+        immoNeverWord: 'Jamais',
+        immoBuyAhead: 'Achat devant de',
+        immoRentAhead: 'Location devant de',
+        immoChartTitle: 'Patrimoine net année par année (Achat vs Location)',
+        immoLegBuy: 'Achat (bien net + épargne post-crédit)',
+        immoLegRent: 'Location (portefeuille boursier)',
+        optImmoSub: 'Solveur par balayage sur grille + dichotomie à 36 itérations (test exact des entiers pour les durées).',
+        optImmoPrice: 'Prix du bien (€)',
+        optImmoFees: "Frais d'enregistrement (%)",
+        optImmoDown: 'Apport personnel (€)',
+        optImmoRate: "Taux d'emprunt (%)",
+        optImmoLoanYrs: 'Durée du prêt (ans)',
+        optImmoCharges: 'Charges propriétaire annuelles (€)',
+        optImmoApprec: 'Revalorisation immobilière (%/an)',
+        optImmoRent: 'Loyer mensuel initial (€)',
+        optImmoRentIdx: 'Indexation loyer (%/an)',
+        optImmoStock: 'Rendement boursier (%/an)',
+        optImmoHorizon: 'Horizon de simulation (ans)',
+        optImmoNone: 'Aucun point de bascule trouvé entre {min} et {max}{unit} : <strong>{winner}</strong> reste devant sur toute cette plage.',
+        immoBuyerWord: "l'achat",
+        immoRenterWord: 'la location',
+        immoMethod: "<p><strong>Pendant le prêt :</strong> <code>effortAcheteur = mensualité + (charges_annuelles / 12)</code>. Le locataire investit <code>Math.max(0, effortAcheteur − loyerCourant)</code> au rendement boursier (jamais de placement négatif).</p><p style='margin-top:6px;'><strong>Après la fin du prêt :</strong> le propriétaire investit à son tour <code>Math.max(0, loyerCourant − (charges_annuelles / 12))</code> au même rendement boursier. Son patrimoine net vaut <code>valeurBien − capitalRestantDû + portefeuilleAcheteur</code>.</p>"
+      },
+      en: {
+        pageTitle: 'Interactive Financial Dashboard',
+        appTitle: 'Financial Dashboard',
+        appSubtitle: '4 interactive simulators • Break-even solver',
+        badgeOffline: '100% standalone',
+        tabLife: '1. Life Hours',
+        tabInf: '2. Savings vs Inflation',
+        tabCar: '3. Car vs No Car',
+        tabImmo: '4. Buy vs Rent',
+        paramsTitle: 'Parameters',
+        copyBtn: 'Copy verdict',
+        copiedMsg: 'Verdict copied to clipboard',
+        methodTitle: 'How is it calculated?',
+        optTitle: 'Optimization: find break-even point',
+        optBtn: 'Calculate break-even',
+        applyBtn: 'Apply this value',
+        currentLbl: 'current:',
+        footer: 'Standalone financial dashboard • Zero external CDN • All calculations run locally',
+        // Tab 1
+        lifeSub: 'Convert any purchase into real working time.',
+        lifeHourlyLbl: 'Net hourly wage',
+        lifeHoursLbl: 'Working hours / week',
+        lifePriceLbl: 'Purchase price',
+        lifeMaintLbl: 'Annual maintenance (optional)',
+        lifeMaintHint: 'Added to Year 1 cost to show the full effort.',
+        lifeKpiTime: 'Work time (purchase)',
+        lifeKpiDays: 'Work days (year 1)',
+        lifeKpiPct: 'Share of monthly pay',
+        lifeKpiPctSub: 'Purchase only',
+        lifeChartTitle: 'Comparison: Cost vs Net Monthly Wage',
+        lifeMonthlySalSub: 'Est. monthly wage:',
+        lifeDaysMaintSub: 'Purchase + Year 1 maint.',
+        lifeDaysBaseSub: 'Based on 8 h / day',
+        lifeBarPrice: 'Purchase price',
+        lifeBarTotal: 'Purchase + maint. (Yr 1)',
+        lifeBarSalary: 'Net monthly wage',
+        lifeMethod: 'Estimated net monthly wage equals <code>hourly_wage × hours_week × 4.333</code>. Purchase work time is <code>price / hourly_wage</code>, and annual maintenance is added for Year 1 (based on <code>8 h / day</code>).',
+        // Tab 2
+        infParamsTitle: 'Savings Parameters',
+        infSub: 'Measure the real impact of inflation on your savings.',
+        infCapLbl: 'Initial capital',
+        infMonthlyLbl: 'Monthly deposit',
+        infRateLbl: 'Savings rate',
+        infInflLbl: 'Annual inflation',
+        infYearsLbl: 'Time horizon',
+        advancedTag: 'Advanced options',
+        infGrowthLbl: 'Real deposit growth rate',
+        infGrowthHint: '0% = tracks inflation • negative = below inflation • positive = above',
+        infModeLbl: 'Gain / loss calculation basis',
+        infModeConstant: 'Discount everything (constant euros — real)',
+        infModeNominal: 'Discount nothing (current euros — nominal)',
+        infKpiNom: 'Final nominal balance',
+        infKpiReal: 'Final real purchasing power',
+        infChartTitle: 'Evolution: Nominal Balance vs Real Purchasing Power',
+        infLegNom: 'Nominal balance',
+        infLegReal: 'Real purchasing power',
+        infContribConst: 'Deposited (real):',
+        infContribNom: 'Deposited (gross):',
+        infDiffConstLbl: 'Real gain / loss (discounted)',
+        infDiffNomLbl: 'Nominal gain / loss (gross)',
+        infRealWord: 'real',
+        infNomWord: 'nominal',
+        optInfSub: 'Find the exact value where gain/loss equals €0 on the selected basis.',
+        optInfRate: 'Savings rate (%)',
+        optInfInfl: 'Annual inflation (%)',
+        optInfGrowth: 'Real deposit growth (%/yr)',
+        optInfYears: 'Horizon (years)',
+        optInfCap: 'Initial capital (€)',
+        optInfMonthly: 'Monthly deposit (€)',
+        optInfNone: 'No break-even point found between {min} and {max}{unit} with current settings.',
+        infMethod: '<p><strong>Real growth:</strong> each year <code>y</code>, the nominal monthly deposit is multiplied by <code>((1 + inflation) × (1 + real_growth))^y</code>.</p><p style="margin-top:6px;"><strong>Discount everything (constant euros):</strong> final balance AND every deposit are divided by <code>(1 + inflation)^(m/12)</code>. When <code>rate = inflation</code>, real gain equals exactly <code>€0</code>.</p><p style="margin-top:6px;"><strong>Discount nothing (current euros):</strong> compares final nominal balance directly against total nominal deposits.</p>',
+        // Tab 3
+        carParamsTitle: 'Car Costs',
+        carPriceLbl: 'Purchase price',
+        carResaleLbl: 'Estimated resale value',
+        carYearsLbl: 'Ownership duration',
+        carKmLbl: 'Annual mileage',
+        carConsLbl: 'Fuel consumption',
+        carFuelLbl: 'Fuel price',
+        carInsLbl: 'Annual insurance',
+        carMaintLbl: 'Annual maintenance',
+        carTaxLbl: 'Road tax & inspection / yr',
+        altTag: 'Car-Free Alternative',
+        altTransitLbl: 'Transit pass / month',
+        altRentalLbl: 'Occasional rentals / yr',
+        carKpiTotal: 'Car cost / month',
+        altKpiTotal: 'Car-free cost / month',
+        carKpiDiff: 'Monthly gap',
+        carChartTitle: 'Monthly Cost Comparison',
+        carYrSuffix: '/ yr',
+        carSaveNoCar: 'Savings without a car',
+        carAdvCar: 'Car advantage',
+        carBarTotal: 'Car (monthly total)',
+        carBarDepr: '  Monthly depreciation',
+        carBarFixed: '  Ins., maint. & tax',
+        carBarFuel: '  Fuel',
+        carBarAlt: 'Car-free (total)',
+        optCarSub: 'Find the exact threshold where Car and Car-Free cost the same per month.',
+        optCarTransit: 'Transit pass (€/month)',
+        optCarRental: 'Occasional rentals (€/yr)',
+        optCarKm: 'Annual mileage (km)',
+        optCarFuel: 'Fuel price (€/L)',
+        optCarCons: 'Consumption (L/100km)',
+        optCarIns: 'Annual insurance (€)',
+        optCarMaint: 'Annual maintenance (€)',
+        optCarPrice: 'Vehicle purchase price (€)',
+        optCarNone: 'No break-even point found between {min} and {max}{unit}: one option stays cheaper across the entire range.',
+        carMethod: "<p><strong>Monthly depreciation:</strong> <code>Math.max(0, purchase_price − resale_value) / (years × 12)</code>.</p><p style='margin-top:6px;'><strong>Monthly car cost:</strong> <code>depreciation + (insurance + maintenance + tax) / 12 + (km / 12) × (consumption / 100) × fuel_price</code>.</p><p style='margin-top:6px;'><strong>Car-free:</strong> <code>transit_pass + (annual_rentals / 12)</code>.</p>",
+        // Tab 4
+        immoParamsTitle: 'Buying Assumptions',
+        immoPriceLbl: 'Property price',
+        immoFeesLbl: 'Closing / notary fees',
+        immoDownLbl: 'Down payment',
+        immoRateLbl: 'Mortgage rate',
+        immoLoanYrsLbl: 'Loan term',
+        immoChargesLbl: 'Owner costs / yr',
+        immoApprecLbl: 'Property appreciation',
+        rentTag: 'Renting & Stocks',
+        immoRentLbl: 'Initial monthly rent',
+        immoRentIdxLbl: 'Rent indexation',
+        immoStockLbl: 'Stock market return',
+        immoHorizonLbl: 'Simulation horizon',
+        immoKpiBuy: 'Buyer net worth',
+        immoKpiRent: 'Renter net worth',
+        immoKpiRentSub: 'Final stock portfolio',
+        immoKpiBreak: 'Break-even year',
+        immoPmtPrefix: 'Monthly loan pmt:',
+        immoYearWord: 'Year',
+        immoNeverWord: 'Never',
+        immoBuyAhead: 'Buying ahead by',
+        immoRentAhead: 'Renting ahead by',
+        immoChartTitle: 'Year-by-Year Net Worth (Buy vs Rent)',
+        immoLegBuy: 'Buy (net home + post-loan savings)',
+        immoLegRent: 'Rent (stock portfolio)',
+        optImmoSub: 'Grid sweep + 36-iteration bisection solver (exact integer scan for durations).',
+        optImmoPrice: 'Property price (€)',
+        optImmoFees: 'Closing fees (%)',
+        optImmoDown: 'Down payment (€)',
+        optImmoRate: 'Mortgage rate (%)',
+        optImmoLoanYrs: 'Loan term (years)',
+        optImmoCharges: 'Annual owner costs (€)',
+        optImmoApprec: 'Property appreciation (%/yr)',
+        optImmoRent: 'Initial monthly rent (€)',
+        optImmoRentIdx: 'Rent indexation (%/yr)',
+        optImmoStock: 'Stock return (%/yr)',
+        optImmoHorizon: 'Simulation horizon (years)',
+        optImmoNone: 'No break-even point found between {min} and {max}{unit}: <strong>{winner}</strong> stays ahead across this entire range.',
+        immoBuyerWord: 'buying',
+        immoRenterWord: 'renting',
+        immoMethod: "<p><strong>During the loan:</strong> <code>buyerEffort = mortgage_payment + (annual_costs / 12)</code>. The renter invests <code>Math.max(0, buyerEffort − currentRent)</code> into stocks (never negative).</p><p style='margin-top:6px;'><strong>After the loan is paid off:</strong> the owner invests <code>Math.max(0, currentRent − (annual_costs / 12))</code> at the same stock return. Net worth equals <code>homeValue − remainingDebt + ownerPortfolio</code>.</p>"
+      }
+    };
+
+    let currentLang = 'fr';
+    const verdicts = { life: '', inflation: '', car: '', immo: '' };
+
+    function tr(key) {
+      return I18N[currentLang][key] || key;
+    }
+
+    function locale() {
+      return currentLang === 'fr' ? 'fr-FR' : 'en-US';
+    }
+
+    function fmtNum(val, dec = 0) {
+      return new Intl.NumberFormat(locale(), {
+        minimumFractionDigits: dec,
+        maximumFractionDigits: dec
+      }).format(val);
+    }
+
+    function fmtEur(val, dec = 0) {
+      return fmtNum(val, dec) + ' €';
+    }
+
+    function $(id) {
+      return document.getElementById(id);
+    }
+
+    function showToast(msg) {
+      const t = $('toast');
+      if (!t) return;
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    function copyText(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      showToast(tr('copiedMsg'));
+    }
+
+    function getVal(id) {
+      const el = $(id + '-num');
+      if (!el) return 0;
+      const v = parseFloat(el.value);
+      return isNaN(v) ? 0 : v;
+    }
+
+    function setVal(id, v) {
+      const num = $(id + '-num');
+      const range = $(id);
+      if (num) num.value = v;
+      if (range) {
+        const rMin = parseFloat(range.min);
+        const rMax = parseFloat(range.max);
+        range.value = Math.min(rMax, Math.max(rMin, v));
+      }
+    }
+
+    function bindPair(id, onChange) {
+      const range = $(id);
+      const num = $(id + '-num');
+      if (!range || !num) return;
+      range.addEventListener('input', () => {
+        num.value = range.value;
+        onChange();
+      });
+      num.addEventListener('input', () => {
+        const v = parseFloat(num.value);
+        if (!isNaN(v)) {
+          range.value = Math.min(parseFloat(range.max), Math.max(parseFloat(range.min), v));
+          onChange();
+        }
+      });
+    }
+
+    // =========================================================================
+    // GRAPHIQUES SVG NATIFS
+    // =========================================================================
+    function renderLineChartSVG(containerId, labels, seriesList) {
+      const el = $(containerId);
+      if (!el) return;
+      const W = 680, H = 260, padL = 68, padR = 18, padT = 18, padB = 34;
+      const pW = W - padL - padR, pH = H - padT - padB;
+
+      let minY = 0, maxY = 100;
+      seriesList.forEach(s => s.data.forEach(v => {
+        if (v < minY) minY = v;
+        if (v > maxY) maxY = v;
+      }));
+      if (maxY === minY) maxY = minY + 100;
+      maxY += (maxY - minY) * 0.08;
+
+      const xPos = i => padL + (labels.length <= 1 ? 0 : (i / (labels.length - 1)) * pW);
+      const yPos = v => padT + (1 - (v - minY) / (maxY - minY)) * pH;
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+      for (let i = 0; i <= 4; i++) {
+        const yVal = minY + (i / 4) * (maxY - minY);
+        const y = yPos(yVal);
+        svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="3,3" stroke-width="1"/>`;
+        const lbl = Math.abs(yVal) >= 1e6 ? fmtNum(yVal / 1e6, 1) + 'M€'
+          : (Math.abs(yVal) >= 1000 ? fmtNum(yVal / 1000, 0) + 'k€' : fmtNum(yVal, 0) + '€');
+        svg += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#64748b" font-size="11">${lbl}</text>`;
+      }
+
+      const step = Math.max(1, Math.ceil(labels.length / 8));
+      labels.forEach((l, idx) => {
+        if (idx === 0 || idx === labels.length - 1 || idx % step === 0) {
+          svg += `<text x="${xPos(idx)}" y="${H - 10}" text-anchor="middle" fill="#64748b" font-size="11">${l}</text>`;
+        }
+      });
+
+      seriesList.forEach(s => {
+        const pts = s.data.map((v, idx) => `${xPos(idx).toFixed(1)},${yPos(v).toFixed(1)}`).join(' ');
+        svg += `<polyline fill="none" stroke="${s.color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/>`;
+        const last = s.data.length - 1;
+        svg += `<circle cx="${xPos(last)}" cy="${yPos(s.data[last])}" r="4.5" fill="#fff" stroke="${s.color}" stroke-width="2.5"/>`;
+      });
+      svg += '</svg>';
+      el.innerHTML = svg;
+    }
+
+    function renderBarChartSVG(containerId, items) {
+      const el = $(containerId);
+      if (!el) return;
+      const W = 680, padL = 195, padR = 105, padT = 14, padB = 14, rowH = 44;
+      const H = padT + items.length * rowH + padB;
+      const pW = W - padL - padR;
+      const maxVal = Math.max(1, ...items.map(it => it.value));
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+      items.forEach((it, idx) => {
+        const y = padT + idx * rowH;
+        const barW = Math.max(4, (Math.max(0, it.value) / maxVal) * pW);
+        svg += `<text x="${padL - 12}" y="${y + rowH / 2 + 4}" text-anchor="end" fill="#334155" font-size="12" font-weight="600">${it.label}</text>`;
+        svg += `<rect x="${padL}" y="${y + 8}" width="${pW}" height="${rowH - 16}" rx="6" fill="#f1f5f9"/>`;
+        svg += `<rect x="${padL}" y="${y + 8}" width="${barW}" height="${rowH - 16}" rx="6" fill="${it.color}"/>`;
+        svg += `<text x="${padL + barW + 8}" y="${y + rowH / 2 + 4}" fill="#0f172a" font-size="12" font-weight="700">${it.text || fmtEur(it.value)}</text>`;
+      });
+      svg += '</svg>';
+      el.innerHTML = svg;
+    }
+
+    // =========================================================================
+    // SOLVEUR ROBUSTE (GRILLE + DICHOTOMIE 36 ITÉRATIONS + ENTIERS)
+    // =========================================================================
+    function solveBreakEven(fn, min, max, isInteger) {
+      if (isInteger) {
+        let prevX = min;
+        let prevF = fn(min);
+        if (Math.abs(prevF) < 1e-6) return prevX;
+        for (let x = min + 1; x <= max; x++) {
+          const f = fn(x);
+          if (Math.abs(f) < 1e-6) return x;
+          if ((prevF < 0 && f > 0) || (prevF > 0 && f < 0)) {
+            return Math.abs(prevF) <= Math.abs(f) ? prevX : x;
+          }
+          prevX = x;
+          prevF = f;
+        }
+        return null;
+      }
+
+      const steps = 120;
+      const dx = (max - min) / steps;
+      let px = min;
+      let pf = fn(min);
+      if (Math.abs(pf) < 1e-6) return px;
+
+      for (let i = 1; i <= steps; i++) {
+        const cx = min + i * dx;
+        const cf = fn(cx);
+        if (Math.abs(cf) < 1e-6) return cx;
+        if ((pf < 0 && cf > 0) || (pf > 0 && cf < 0)) {
+          let a = px, b = cx, fa = pf;
+          for (let it = 0; it < 36; it++) {
+            const mid = (a + b) / 2;
+            const fm = fn(mid);
+            if (Math.abs(fm) < 1e-6) return mid;
+            if ((fa < 0 && fm > 0) || (fa > 0 && fm < 0)) b = mid;
+            else { a = mid; fa = fm; }
+          }
+          return (a + b) / 2;
+        }
+        px = cx;
+        pf = cf;
+      }
+      return null;
+    }
+
+    function showOptBox(containerId, html, ok, onApply) {
+      const box = $(containerId);
+      if (!box) return;
+      box.className = 'opt-result show ' + (ok ? 'ok' : 'warn');
+      box.innerHTML = html;
+      const btn = box.querySelector('.apply-opt-btn');
+      if (btn && onApply) btn.addEventListener('click', onApply);
+    }
+
+    // =========================================================================
+    // 1. HEURES DE VIE
+    // =========================================================================
+    function updateLife() {
+      const hourly = Math.max(0.5, getVal('life-hourly'));
+      const hrsWeek = Math.max(1, getVal('life-hours'));
+      const price = Math.max(0, getVal('life-price'));
+      const maint = Math.max(0, getVal('life-maint'));
+
+      const monthlySalary = hourly * hrsWeek * 4.3333;
+      const buyHours = price / hourly;
+      const totalHours = (price + maint) / hourly;
+
+      const h = Math.floor(buyHours);
+      const m = Math.round((buyHours - h) * 60);
+      const daysTotal = totalHours / 8;
+      const pctSalary = (price / monthlySalary) * 100;
+
+      $('life-kpi-time').textContent = `${h} h ${String(m).padStart(2, '0')} min`;
+      $('life-kpi-salary').textContent = `${tr('lifeMonthlySalSub')} ${fmtEur(monthlySalary)}`;
+      $('life-kpi-days').textContent = `${fmtNum(daysTotal, 1)} ${currentLang === 'fr' ? 'j' : 'd'}`;
+      $('life-kpi-days-sub').textContent = maint > 0 ? tr('lifeDaysMaintSub') : tr('lifeDaysBaseSub');
+      $('life-kpi-pct').textContent = `${fmtNum(pctSalary, 1)} %`;
+
+      const bars = [{ label: tr('lifeBarPrice'), value: price, color: '#4f46e5', text: fmtEur(price) }];
+      if (maint > 0) bars.push({ label: tr('lifeBarTotal'), value: price + maint, color: '#6366f1', text: fmtEur(price + maint) });
+      bars.push({ label: tr('lifeBarSalary'), value: monthlySalary, color: '#059669', text: fmtEur(monthlySalary) });
+      renderBarChartSVG('chart-life', bars);
+
+      verdicts.life = currentLang === 'fr'
+        ? `Cet achat de ${fmtEur(price)}${maint > 0 ? ` (+ ${fmtEur(maint)}/an d'entretien)` : ''} représente ${h} h ${m} min de travail (${fmtNum(daysTotal, 1)} j de 8 h), soit ${fmtNum(pctSalary, 1)} % de mon salaire mensuel (${fmtEur(monthlySalary)}).`
+        : `This ${fmtEur(price)} purchase${maint > 0 ? ` (+ ${fmtEur(maint)}/yr maintenance)` : ''} costs ${h}h ${m}m of work (${fmtNum(daysTotal, 1)} 8h days), or ${fmtNum(pctSalary, 1)}% of my estimated monthly wage (${fmtEur(monthlySalary)}).`;
+    }
+
+    // =========================================================================
+    // 2. LIVRET VS INFLATION
+    // =========================================================================
+    function simulateInflation(p) {
+      const rLivM = Math.pow(1 + p.rate, 1 / 12) - 1;
+      const rInfM = Math.pow(1 + p.infl, 1 / 12) - 1;
+      let nom = p.capital, contribNom = p.capital, contribReal = p.capital;
+      const yrPrefix = currentLang === 'fr' ? 'A' : 'Y';
+      const labels = [yrPrefix + '0'], nomData = [p.capital], realData = [p.capital];
+
+      for (let m = 1; m <= p.years * 12; m++) {
+        const yearIdx = Math.floor((m - 1) / 12);
+        const curMonthlyNom = p.monthly * Math.pow((1 + p.infl) * (1 + p.growth), yearIdx);
+        const curMonthlyReal = curMonthlyNom / Math.pow(1 + rInfM, m);
+
+        nom = nom * (1 + rLivM) + curMonthlyNom;
+        contribNom += curMonthlyNom;
+        contribReal += curMonthlyReal;
+
+        if (m % 12 === 0) {
+          labels.push(yrPrefix + (m / 12));
+          nomData.push(nom);
+          realData.push(nom / Math.pow(1 + rInfM, m));
+        }
+      }
+      const finalNom = nomData[nomData.length - 1];
+      const finalReal = realData[realData.length - 1];
+      const isConstant = p.mode === 'constant';
+      const contribRef = isConstant ? contribReal : contribNom;
+      const diff = isConstant ? (finalReal - contribReal) : (finalNom - contribNom);
+      return { labels, nomData, realData, contribNom, contribReal, contribRef, finalNom, finalReal, diff };
+    }
+
+    function getInfParams() {
+      const modeEl = $('inf-mode');
+      return {
+        capital: getVal('inf-capital'),
+        monthly: getVal('inf-monthly'),
+        rate: getVal('inf-rate') / 100,
+        infl: getVal('inf-infl') / 100,
+        years: Math.max(1, Math.round(getVal('inf-years'))),
+        growth: getVal('inf-growth') / 100,
+        mode: modeEl ? modeEl.value : 'constant'
+      };
+    }
+
+    function updateInflation() {
+      const p = getInfParams();
+      const s = simulateInflation(p);
+      const isConstant = p.mode === 'constant';
+
+      $('inf-kpi-nom').textContent = fmtEur(s.finalNom);
+      $('inf-kpi-contrib').textContent = (isConstant ? tr('infContribConst') : tr('infContribNom')) + ' ' + fmtEur(s.contribRef);
+      $('inf-kpi-real').textContent = fmtEur(s.finalReal);
+      $('inf-kpi-real-sub').textContent = `${tr('infContribNom')} ${fmtEur(s.contribNom)}`;
+      $('inf-kpi-diff-lbl').textContent = isConstant ? tr('infDiffConstLbl') : tr('infDiffNomLbl');
+
+      const diffEl = $('inf-kpi-diff');
+      diffEl.textContent = (s.diff >= 0 ? '+' : '') + fmtEur(s.diff);
+      diffEl.className = 'kpi-value ' + (s.diff >= 0 ? 'text-emerald' : 'text-rose');
+      const pct = s.contribRef > 0 ? (s.diff / s.contribRef) * 100 : 0;
+      $('inf-kpi-diff-sub').textContent = `${s.diff >= 0 ? '+' : ''}${fmtNum(pct, 1)} % ${isConstant ? tr('infRealWord') : tr('infNomWord')}`;
+
+      renderLineChartSVG('chart-inflation', s.labels, [
+        { data: s.nomData, color: '#4f46e5' },
+        { data: s.realData, color: '#059669' }
+      ]);
+
+      verdicts.inflation = currentLang === 'fr'
+        ? `Livret (${fmtNum(p.rate * 100, 1)} %) vs Inflation (${fmtNum(p.infl * 100, 1)} %) sur ${p.years} ans : nominal ${fmtEur(s.finalNom)}, réel ${fmtEur(s.finalReal)}, écart ${(s.diff >= 0 ? '+' : '')}${fmtEur(s.diff)}.`
+        : `Savings (${fmtNum(p.rate * 100, 1)}%) vs Inflation (${fmtNum(p.infl * 100, 1)}%) over ${p.years} yrs: nominal ${fmtEur(s.finalNom)}, real ${fmtEur(s.finalReal)}, gap ${(s.diff >= 0 ? '+' : '')}${fmtEur(s.diff)}.`;
+    }
+
+    function runOptInflation() {
+      const sel = $('opt-inf-var');
+      if (!sel) return;
+      const key = sel.value;
+      const base = getInfParams();
+      const cfgs = {
+        rate:    { label: tr('optInfRate'),    unit: ' %',    min: 0,   max: 15,     dec: 2, isInt: false, id: 'inf-rate',    cur: base.rate * 100,   fn: x => simulateInflation(Object.assign({}, base, { rate: x / 100 })).diff },
+        infl:    { label: tr('optInfInfl'),    unit: ' %',    min: 0,   max: 15,     dec: 2, isInt: false, id: 'inf-infl',    cur: base.infl * 100,   fn: x => simulateInflation(Object.assign({}, base, { infl: x / 100 })).diff },
+        growth:  { label: tr('optInfGrowth'),  unit: ' %/an', min: -5,  max: 10,     dec: 2, isInt: false, id: 'inf-growth',  cur: base.growth * 100, fn: x => simulateInflation(Object.assign({}, base, { growth: x / 100 })).diff },
+        years:   { label: tr('optInfYears'),   unit: ' yrs',  min: 1,   max: 60,     dec: 0, isInt: true,  id: 'inf-years',   cur: base.years,        fn: x => simulateInflation(Object.assign({}, base, { years: x })).diff },
+        capital: { label: tr('optInfCap'),     unit: ' €',    min: 0,   max: 200000, dec: 0, isInt: false, id: 'inf-capital', cur: base.capital,      fn: x => simulateInflation(Object.assign({}, base, { capital: x })).diff },
+        monthly: { label: tr('optInfMonthly'), unit: ' €/m',  min: 0,   max: 5000,   dec: 0, isInt: false, id: 'inf-monthly', cur: base.monthly,      fn: x => simulateInflation(Object.assign({}, base, { monthly: x })).diff }
+      };
+      const cfg = cfgs[key];
+      const root = solveBreakEven(cfg.fn, cfg.min, cfg.max, cfg.isInt);
+      if (root === null) {
+        const msg = tr('optInfNone').replace('{min}', cfg.min).replace('{max}', cfg.max).replace('{unit}', cfg.unit);
+        showOptBox('opt-inf-result', `<span>${msg}</span>`, false);
+        return;
+      }
+      const res = cfg.dec === 0 ? Math.round(root) : Number(root.toFixed(cfg.dec));
+      showOptBox(
+        'opt-inf-result',
+        `<span><strong>${cfg.label} :</strong> ${fmtNum(res, cfg.dec)}${cfg.unit} (${tr('currentLbl')} ${fmtNum(cfg.cur, cfg.dec)}${cfg.unit})</span>` +
+        `<button type="button" class="btn btn-emerald apply-opt-btn">${tr('applyBtn')}</button>`,
+        true,
+        () => { setVal(cfg.id, res); updateInflation(); }
+      );
+    }
+
+    // =========================================================================
+    // 3. VOITURE VS SANS VOITURE
+    // =========================================================================
+    function simulateCar(p) {
+      const deprM = Math.max(0, p.price - p.resale) / (Math.max(1, p.years) * 12);
+      const fixedM = (p.ins + p.maint + p.tax) / 12;
+      const fuelM = (p.km / 12) * (p.cons / 100) * p.fuel;
+      const carTotal = deprM + fixedM + fuelM;
+      const altTotal = p.altTransit + p.altRental / 12;
+      return { deprM, fixedM, fuelM, carTotal, altTotal, diff: carTotal - altTotal };
+    }
+
+    function getCarParams() {
+      return {
+        price: getVal('car-price'),
+        resale: getVal('car-resale'),
+        years: Math.max(1, Math.round(getVal('car-years'))),
+        km: getVal('car-km'),
+        cons: getVal('car-cons'),
+        fuel: getVal('car-fuel'),
+        ins: getVal('car-ins'),
+        maint: getVal('car-maint'),
+        tax: getVal('car-tax'),
+        altTransit: getVal('alt-transit'),
+        altRental: getVal('alt-rental')
+      };
+    }
+
+    function updateCar() {
+      const p = getCarParams();
+      const s = simulateCar(p);
+
+      $('car-kpi-total').textContent = fmtEur(s.carTotal) + '/m';
+      $('car-kpi-yr').textContent = `${fmtEur(s.carTotal * 12)} ${tr('carYrSuffix')}`;
+      $('alt-kpi-total').textContent = fmtEur(s.altTotal) + '/m';
+      $('alt-kpi-yr').textContent = `${fmtEur(s.altTotal * 12)} ${tr('carYrSuffix')}`;
+
+      const diffEl = $('car-kpi-diff');
+      diffEl.textContent = (s.diff >= 0 ? '+' : '') + fmtEur(s.diff);
+      diffEl.className = 'kpi-value ' + (s.diff > 0 ? 'text-rose' : 'text-emerald');
+      $('car-kpi-diff-sub').textContent = s.diff > 0
+        ? `${tr('carSaveNoCar')} (${fmtEur(s.diff * 12)} ${tr('carYrSuffix')})`
+        : `${tr('carAdvCar')} (${fmtEur(Math.abs(s.diff) * 12)} ${tr('carYrSuffix')})`;
+
+      renderBarChartSVG('chart-car', [
+        { label: tr('carBarTotal'), value: s.carTotal, color: '#4f46e5', text: fmtEur(s.carTotal) + '/m' },
+        { label: tr('carBarDepr'), value: s.deprM, color: '#6366f1', text: fmtEur(s.deprM) + '/m' },
+        { label: tr('carBarFixed'), value: s.fixedM, color: '#818cf8', text: fmtEur(s.fixedM) + '/m' },
+        { label: tr('carBarFuel'), value: s.fuelM, color: '#a5b4fc', text: fmtEur(s.fuelM) + '/m' },
+        { label: tr('carBarAlt'), value: s.altTotal, color: '#059669', text: fmtEur(s.altTotal) + '/m' }
+      ]);
+
+      verdicts.car = currentLang === 'fr'
+        ? `Voiture : ${fmtEur(s.carTotal)}/mois vs Sans voiture : ${fmtEur(s.altTotal)}/mois. Écart : ${fmtEur(Math.abs(s.diff))}/mois en faveur de ${s.diff > 0 ? 'Sans voiture' : 'la voiture'}.`
+        : `Car: ${fmtEur(s.carTotal)}/mo vs Car-free: ${fmtEur(s.altTotal)}/mo. Gap: ${fmtEur(Math.abs(s.diff))}/mo in favor of ${s.diff > 0 ? 'Car-free' : 'Car'}.`;
+    }
+
+    function runOptCar() {
+      const sel = $('opt-car-var');
+      if (!sel) return;
+      const key = sel.value;
+      const base = getCarParams();
+      const cfgs = {
+        altTransit: { label: tr('optCarTransit'), unit: ' €/m',   min: 0, max: 1500,   dec: 0, isInt: false, id: 'alt-transit', cur: base.altTransit, fn: x => simulateCar(Object.assign({}, base, { altTransit: x })).diff },
+        altRental:  { label: tr('optCarRental'),  unit: ' €/an',  min: 0, max: 20000,  dec: 0, isInt: false, id: 'alt-rental',  cur: base.altRental,  fn: x => simulateCar(Object.assign({}, base, { altRental: x })).diff },
+        km:         { label: tr('optCarKm'),      unit: ' km',    min: 0, max: 120000, dec: 0, isInt: false, id: 'car-km',      cur: base.km,         fn: x => simulateCar(Object.assign({}, base, { km: x })).diff },
+        fuel:       { label: tr('optCarFuel'),    unit: ' €/L',   min: 0, max: 10,     dec: 2, isInt: false, id: 'car-fuel',    cur: base.fuel,       fn: x => simulateCar(Object.assign({}, base, { fuel: x })).diff },
+        cons:       { label: tr('optCarCons'),    unit: ' L/100', min: 0, max: 35,     dec: 1, isInt: false, id: 'car-cons',    cur: base.cons,       fn: x => simulateCar(Object.assign({}, base, { cons: x })).diff },
+        ins:        { label: tr('optCarIns'),     unit: ' €/an',  min: 0, max: 12000,  dec: 0, isInt: false, id: 'car-ins',     cur: base.ins,        fn: x => simulateCar(Object.assign({}, base, { ins: x })).diff },
+        maint:      { label: tr('optCarMaint'),   unit: ' €/an',  min: 0, max: 10000,  dec: 0, isInt: false, id: 'car-maint',   cur: base.maint,      fn: x => simulateCar(Object.assign({}, base, { maint: x })).diff },
+        price:      { label: tr('optCarPrice'),   unit: ' €',     min: 0, max: 100000, dec: 0, isInt: false, id: 'car-price',   cur: base.price,      fn: x => simulateCar(Object.assign({}, base, { price: x })).diff }
+      };
+      const cfg = cfgs[key];
+      const root = solveBreakEven(cfg.fn, cfg.min, cfg.max, cfg.isInt);
+      if (root === null) {
+        const msg = tr('optCarNone').replace('{min}', cfg.min).replace('{max}', cfg.max).replace('{unit}', cfg.unit);
+        showOptBox('opt-car-result', `<span>${msg}</span>`, false);
+        return;
+      }
+      const res = cfg.dec === 0 ? Math.round(root) : Number(root.toFixed(cfg.dec));
+      showOptBox(
+        'opt-car-result',
+        `<span><strong>${cfg.label} :</strong> ${fmtNum(res, cfg.dec)}${cfg.unit} (${tr('currentLbl')} ${fmtNum(cfg.cur, cfg.dec)}${cfg.unit})</span>` +
+        `<button type="button" class="btn btn-emerald apply-opt-btn">${tr('applyBtn')}</button>`,
+        true,
+        () => { setVal(cfg.id, res); updateCar(); }
+      );
+    }
+
+    // =========================================================================
+    // 4. ACHAT VS LOCATION (RÈGLES EXACTES & SYMÉTRIQUES)
+    // =========================================================================
+    function simulateImmo(p) {
+      const loanPrincipal = Math.max(0, p.price * (1 + p.feesPct) - p.down);
+      const rMonth = p.loanRate / 12;
+      const nMonthsLoan = p.loanYears * 12;
+      const pmt = rMonth > 0
+        ? loanPrincipal * (rMonth * Math.pow(1 + rMonth, nMonthsLoan)) / (Math.pow(1 + rMonth, nMonthsLoan) - 1)
+        : loanPrincipal / Math.max(1, nMonthsLoan);
+
+      const chargesM = p.chargesYr / 12;
+      const rStockM = Math.pow(1 + p.stockRate, 1 / 12) - 1;
+      const rApprecM = Math.pow(1 + p.apprec, 1 / 12) - 1;
+
+      let debt = loanPrincipal, propVal = p.price, rentPort = p.down, buyPort = 0, curRent = p.rentInit;
+      const yrPrefix = currentLang === 'fr' ? 'A' : 'Y';
+      const labels = [yrPrefix + '0'];
+      const buySeries = [p.price - loanPrincipal];
+      const rentSeries = [p.down];
+      let breakEvenYear = null;
+
+      for (let m = 1; m <= p.horizon * 12; m++) {
+        propVal *= (1 + rApprecM);
+
+        let monthPmt = 0;
+        if (m <= nMonthsLoan && debt > 0) {
+          const interest = debt * rMonth;
+          debt = Math.max(0, debt - Math.min(debt, pmt - interest));
+          monthPmt = pmt;
+        }
+        if (m > 1 && (m - 1) % 12 === 0) curRent *= (1 + p.rentIdx);
+
+        if (m <= nMonthsLoan) {
+          const effortAcheteur = monthPmt + chargesM;
+          const epargneLocataire = Math.max(0, effortAcheteur - curRent);
+          rentPort = rentPort * (1 + rStockM) + epargneLocataire;
+          buyPort = buyPort * (1 + rStockM);
+        } else {
+          const epargneAcheteur = Math.max(0, curRent - chargesM);
+          buyPort = buyPort * (1 + rStockM) + epargneAcheteur;
+          rentPort = rentPort * (1 + rStockM);
+        }
+
+        if (m % 12 === 0) {
+          const yr = m / 12;
+          const netBuy = propVal - debt + buyPort;
+          labels.push(yrPrefix + yr);
+          buySeries.push(netBuy);
+          rentSeries.push(rentPort);
+          if (breakEvenYear === null && netBuy >= rentPort) breakEvenYear = yr;
+        }
+      }
+
+      const finalBuy = buySeries[buySeries.length - 1];
+      const finalRent = rentSeries[rentSeries.length - 1];
+      return { pmt, labels, buySeries, rentSeries, breakEvenYear, finalBuy, finalRent, diff: finalBuy - finalRent };
+    }
+
+    function getImmoParams() {
+      return {
+        price: getVal('immo-price'),
+        feesPct: getVal('immo-fees') / 100,
+        down: getVal('immo-down'),
+        loanRate: getVal('immo-rate') / 100,
+        loanYears: Math.max(1, Math.round(getVal('immo-loan-years'))),
+        chargesYr: getVal('immo-charges'),
+        apprec: getVal('immo-apprec') / 100,
+        rentInit: getVal('immo-rent'),
+        rentIdx: getVal('immo-rent-idx') / 100,
+        stockRate: getVal('immo-stock') / 100,
+        horizon: Math.max(1, Math.round(getVal('immo-horizon')))
+      };
+    }
+
+    function updateImmo() {
+      const p = getImmoParams();
+      const s = simulateImmo(p);
+
+      $('immo-kpi-buy').textContent = fmtEur(s.finalBuy);
+      $('immo-kpi-pmt').textContent = `${tr('immoPmtPrefix')} ${fmtEur(s.pmt)}/m`;
+      $('immo-kpi-rent').textContent = fmtEur(s.finalRent);
+      $('immo-kpi-break').textContent = s.breakEvenYear !== null ? `${tr('immoYearWord')} ${s.breakEvenYear}` : tr('immoNeverWord');
+      $('immo-kpi-winner').textContent = s.diff >= 0
+        ? `${tr('immoBuyAhead')} ${fmtEur(s.diff)}`
+        : `${tr('immoRentAhead')} ${fmtEur(Math.abs(s.diff))}`;
+
+      renderLineChartSVG('chart-immo', s.labels, [
+        { data: s.buySeries, color: '#4f46e5' },
+        { data: s.rentSeries, color: '#059669' }
+      ]);
+
+      verdicts.immo = currentLang === 'fr'
+        ? `Sur ${p.horizon} ans : patrimoine net Achat ${fmtEur(s.finalBuy)} vs Location ${fmtEur(s.finalRent)} (bascule : ${s.breakEvenYear !== null ? 'année ' + s.breakEvenYear : 'aucune'}).`
+        : `Over ${p.horizon} yrs: Buy net worth ${fmtEur(s.finalBuy)} vs Rent ${fmtEur(s.finalRent)} (break-even: ${s.breakEvenYear !== null ? 'Year ' + s.breakEvenYear : 'none'}).`;
+    }
+
+    function runOptImmo() {
+      const sel = $('opt-immo-var');
+      if (!sel) return;
+      const key = sel.value;
+      const base = getImmoParams();
+      const cfgs = {
+        price:     { label: tr('optImmoPrice'),     unit: ' €',    min: 50000, max: 1200000, dec: 0, isInt: false, id: 'immo-price',      cur: base.price,           fn: x => simulateImmo(Object.assign({}, base, { price: x })).diff },
+        feesPct:   { label: tr('optImmoFees'),      unit: ' %',    min: 0,     max: 30,      dec: 2, isInt: false, id: 'immo-fees',       cur: base.feesPct * 100,   fn: x => simulateImmo(Object.assign({}, base, { feesPct: x / 100 })).diff },
+        down:      { label: tr('optImmoDown'),      unit: ' €',    min: 0,     max: 400000,  dec: 0, isInt: false, id: 'immo-down',       cur: base.down,            fn: x => simulateImmo(Object.assign({}, base, { down: x })).diff },
+        loanRate:  { label: tr('optImmoRate'),      unit: ' %',    min: 0,     max: 15,      dec: 2, isInt: false, id: 'immo-rate',       cur: base.loanRate * 100,  fn: x => simulateImmo(Object.assign({}, base, { loanRate: x / 100 })).diff },
+        loanYears: { label: tr('optImmoLoanYrs'),   unit: ' yrs',  min: 5,     max: 40,      dec: 0, isInt: true,  id: 'immo-loan-years', cur: base.loanYears,       fn: x => simulateImmo(Object.assign({}, base, { loanYears: x })).diff },
+        chargesYr: { label: tr('optImmoCharges'),   unit: ' €/an', min: 0,     max: 24000,   dec: 0, isInt: false, id: 'immo-charges',    cur: base.chargesYr,       fn: x => simulateImmo(Object.assign({}, base, { chargesYr: x })).diff },
+        apprec:    { label: tr('optImmoApprec'),    unit: ' %/an', min: -3,    max: 12,      dec: 2, isInt: false, id: 'immo-apprec',     cur: base.apprec * 100,    fn: x => simulateImmo(Object.assign({}, base, { apprec: x / 100 })).diff },
+        rentInit:  { label: tr('optImmoRent'),      unit: ' €/m',  min: 200,   max: 5000,    dec: 0, isInt: false, id: 'immo-rent',       cur: base.rentInit,        fn: x => simulateImmo(Object.assign({}, base, { rentInit: x })).diff },
+        rentIdx:   { label: tr('optImmoRentIdx'),   unit: ' %/an', min: 0,     max: 10,      dec: 2, isInt: false, id: 'immo-rent-idx',   cur: base.rentIdx * 100,   fn: x => simulateImmo(Object.assign({}, base, { rentIdx: x / 100 })).diff },
+        stockRate: { label: tr('optImmoStock'),     unit: ' %/an', min: 0,     max: 18,      dec: 2, isInt: false, id: 'immo-stock',      cur: base.stockRate * 100, fn: x => simulateImmo(Object.assign({}, base, { stockRate: x / 100 })).diff },
+        horizon:   { label: tr('optImmoHorizon'),   unit: ' yrs',  min: 1,     max: 50,      dec: 0, isInt: true,  id: 'immo-horizon',    cur: base.horizon,         fn: x => simulateImmo(Object.assign({}, base, { horizon: x })).diff }
+      };
+      const cfg = cfgs[key];
+      const root = solveBreakEven(cfg.fn, cfg.min, cfg.max, cfg.isInt);
+      if (root === null) {
+        const winner = cfg.fn(cfg.min) > 0 ? tr('immoBuyerWord') : tr('immoRenterWord');
+        const msg = tr('optImmoNone').replace('{min}', cfg.min).replace('{max}', cfg.max).replace('{unit}', cfg.unit).replace('{winner}', winner);
+        showOptBox('opt-immo-result', `<span>${msg}</span>`, false);
+        return;
+      }
+      const res = cfg.dec === 0 ? Math.round(root) : Number(root.toFixed(cfg.dec));
+      showOptBox(
+        'opt-immo-result',
+        `<span><strong>${cfg.label} :</strong> ${fmtNum(res, cfg.dec)}${cfg.unit} (${tr('currentLbl')} ${fmtNum(cfg.cur, cfg.dec)}${cfg.unit})</span>` +
+        `<button type="button" class="btn btn-emerald apply-opt-btn">${tr('applyBtn')}</button>`,
+        true,
+        () => { setVal(cfg.id, res); updateImmo(); }
+      );
+    }
+
+    // =========================================================================
+    // BASCULEMENT DYNAMIQUE FR / EN (SANS PERDRE LES VALEURS NI L'ONGLET ACTIF)
+    // =========================================================================
+    function applyLanguage(lang) {
+      currentLang = lang;
+      document.documentElement.lang = lang;
+      document.title = tr('pageTitle');
+
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.lang === lang);
+      });
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (I18N[lang][key] !== undefined) el.textContent = I18N[lang][key];
+      });
+
+      document.querySelectorAll('[data-i18n-html]').forEach(el => {
+        const key = el.getAttribute('data-i18n-html');
+        if (I18N[lang][key] !== undefined) el.innerHTML = I18N[lang][key];
+      });
+
+      // Rafraîchit tous les graphiques et verdicts sans toucher aux valeurs saisies
+      updateLife();
+      updateInflation();
+      updateCar();
+      updateImmo();
+    }
+
+    // =========================================================================
+    // INITIALISATION GLOBALE DÉFENSIVE
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
+      });
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+          btn.classList.add('active');
+          const panel = $('panel-' + btn.dataset.tab);
+          if (panel) panel.classList.add('active');
+        });
+      });
+
+      document.querySelectorAll('.copy-btn').forEach(btn => {
+        btn.addEventListener('click', () => copyText(verdicts[btn.dataset.copy] || ''));
+      });
+
+      ['life-hourly', 'life-hours', 'life-price', 'life-maint'].forEach(id => bindPair(id, updateLife));
+      ['inf-capital', 'inf-monthly', 'inf-rate', 'inf-infl', 'inf-years', 'inf-growth'].forEach(id => bindPair(id, updateInflation));
+      const infMode = $('inf-mode');
+      if (infMode) infMode.addEventListener('change', updateInflation);
+
+      ['car-price', 'car-resale', 'car-years', 'car-km', 'car-cons', 'car-fuel', 'car-ins', 'car-maint', 'car-tax', 'alt-transit', 'alt-rental'].forEach(id => bindPair(id, updateCar));
+      ['immo-price', 'immo-fees', 'immo-down', 'immo-rate', 'immo-loan-years', 'immo-charges', 'immo-apprec', 'immo-rent', 'immo-rent-idx', 'immo-stock', 'immo-horizon'].forEach(id => bindPair(id, updateImmo));
+
+      const optInfBtn = $('opt-inf-btn');
+      if (optInfBtn) optInfBtn.addEventListener('click', runOptInflation);
+      const optCarBtn = $('opt-car-btn');
+      if (optCarBtn) optCarBtn.addEventListener('click', runOptCar);
+      const optImmoBtn = $('opt-immo-btn');
+      if (optImmoBtn) optImmoBtn.addEventListener('click', runOptImmo);
+
+      applyLanguage('fr');
+    });
+  </script>
+</body>
+</html>
