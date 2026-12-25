@@ -16,7 +16,6 @@
       --primary-light: #eff6ff;
       --success: #059669;
       --danger: #dc2626;
-      --warning: #d97706;
     }
 
     * {
@@ -99,6 +98,13 @@
       color: var(--text);
     }
 
+    .card-subtitle {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: -10px;
+      margin-bottom: 14px;
+    }
+
     .inputs-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
@@ -121,6 +127,7 @@
       font-size: 0.95rem;
       color: var(--text);
       background: #fff;
+      font-variant-numeric: tabular-nums;
       transition: border-color 0.15s;
     }
 
@@ -167,11 +174,41 @@
 
     .kpi.positive .kpi-value { color: var(--success); }
     .kpi.negative .kpi-value { color: var(--danger); }
-    .kpi.highlight {
-      background: var(--primary-light);
-      border-color: #bfdbfe;
+
+    .be-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 12px;
     }
-    .kpi.highlight .kpi-value { color: var(--primary); }
+
+    .be-item {
+      background: var(--primary-light);
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .be-label {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .be-value {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .be-note {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
 
     .chart-wrapper {
       position: relative;
@@ -282,11 +319,11 @@
       <div class="inputs-grid">
         <div class="field">
           <label for="initialWealth" data-i18n="lblInitialWealth">Fortune de départ (€)</label>
-          <input type="number" id="initialWealth" value="5000000000" step="10000000" min="0" />
+          <input type="text" inputmode="numeric" id="initialWealth" class="thousands-input" value="5 000 000 000" />
         </div>
         <div class="field">
           <label for="annualBorrow" data-i18n="lblAnnualBorrow">Montant emprunté / an (€)</label>
-          <input type="number" id="annualBorrow" value="100000000" step="1000000" min="0" />
+          <input type="text" inputmode="numeric" id="annualBorrow" class="thousands-input" value="100 000 000" />
         </div>
         <div class="field">
           <label for="interestRate" data-i18n="lblInterestRate">Taux d'intérêt (%)</label>
@@ -320,15 +357,51 @@
       <div class="kpi" id="cardNetEstate">
         <div class="kpi-label" data-i18n="kpiNetEstate">Succession nette</div>
         <div class="kpi-value" id="valNetEstate">—</div>
+        <div class="kpi-sub" id="subCrossover">—</div>
       </div>
       <div class="kpi">
         <div class="kpi-label" data-i18n="kpiTotalInterest">Coût total (intérêts)</div>
         <div class="kpi-value" id="valTotalInterest">—</div>
       </div>
-      <div class="kpi highlight">
-        <div class="kpi-label" data-i18n="kpiBreakevenReturn">Point mort (rendement net)</div>
-        <div class="kpi-value" id="valBreakevenReturn">—</div>
-        <div class="kpi-sub" id="subBreakevenAge">—</div>
+    </section>
+
+    <!-- Break-even per variable -->
+    <section class="card">
+      <div class="card-title" data-i18n="beSectionTitle">Point mort par variable (Succession nette = 0 €)</div>
+      <p class="card-subtitle" data-i18n="beSectionSub">
+        Valeur limite de chaque paramètre prise isolément, toutes les autres variables restant inchangées.
+      </p>
+      <div class="be-grid">
+        <div class="be-item">
+          <div class="be-label" data-i18n="beWealthLabel">Fortune de départ min.</div>
+          <div class="be-value" id="beWealth">—</div>
+          <div class="be-note" id="beWealthNote">—</div>
+        </div>
+        <div class="be-item">
+          <div class="be-label" data-i18n="beBorrowLabel">Emprunt annuel max.</div>
+          <div class="be-value" id="beBorrow">—</div>
+          <div class="be-note" id="beBorrowNote">—</div>
+        </div>
+        <div class="be-item">
+          <div class="be-label" data-i18n="beInterestLabel">Taux d'intérêt max.</div>
+          <div class="be-value" id="beInterest">—</div>
+          <div class="be-note" id="beInterestNote">—</div>
+        </div>
+        <div class="be-item">
+          <div class="be-label" data-i18n="beReturnLabel">Rendement net min.</div>
+          <div class="be-value" id="beReturn">—</div>
+          <div class="be-note" id="beReturnNote">—</div>
+        </div>
+        <div class="be-item">
+          <div class="be-label" data-i18n="beStartAgeLabel">Âge de départ seuil</div>
+          <div class="be-value" id="beStartAge">—</div>
+          <div class="be-note" id="beStartAgeNote">—</div>
+        </div>
+        <div class="be-item">
+          <div class="be-label" data-i18n="beDeathAgeLabel">Âge du décès max.</div>
+          <div class="be-value" id="beDeathAge">—</div>
+          <div class="be-note" id="beDeathAgeNote">—</div>
+        </div>
       </div>
     </section>
 
@@ -378,7 +451,14 @@
         kpiTotalDebt: "À rembourser (SRD)",
         kpiNetEstate: "Succession nette",
         kpiTotalInterest: "Coût total (intérêts)",
-        kpiBreakevenReturn: "Point mort (rendement net)",
+        beSectionTitle: "Point mort par variable (Succession nette = 0 €)",
+        beSectionSub: "Valeur limite de chaque paramètre prise isolément, toutes les autres variables restant inchangées.",
+        beWealthLabel: "Fortune de départ min.",
+        beBorrowLabel: "Emprunt annuel max.",
+        beInterestLabel: "Taux d'intérêt max.",
+        beReturnLabel: "Rendement net min.",
+        beStartAgeLabel: "Âge de départ seuil",
+        beDeathAgeLabel: "Âge du décès max.",
         chartTitle: "Évolution de la fortune brute, de la dette et de la succession nette",
         detailsTitle: "Détail par année",
         colAge: "Âge",
@@ -391,13 +471,23 @@
         dsWealth: "Fortune fin d'année",
         dsDebt: "SRD (dette cumulée)",
         dsNet: "Succession nette",
-        noCrossover: "Aucun dépassement de la dette avant le décès",
+        noCrossover: "Aucun dépassement avant le décès",
         crossoverAt: (age) => `Dette > fortune dès ${age} ans`,
+        yrs: (a) => `${a} ans`,
+        neverSolvent: "Toujours négatif",
+        alwaysSolvent: "> 150 ans",
+        alwaysPositive: "Toujours positif",
+        noteMinWealth: "Pour couvrir toute la dette",
+        noteMaxBorrow: "Maximum soutenable / an",
+        noteMaxRate: "Au-delà : succession < 0",
+        noteMinReturn: "En dessous : succession < 0",
+        noteStartAge: "Pour rester solvable au décès",
+        noteDeathAge: "Dernière année solvable",
         locale: "fr-BE"
       },
       en: {
         title: "Buy, Borrow, Die Simulation",
-        subtitle: "Model wealth growth, cumulative debt, and break-even return until death.",
+        subtitle: "Model wealth growth, cumulative debt, and break-even thresholds until death.",
         paramsTitle: "Scenario parameters",
         lblInitialWealth: "Starting wealth (€)",
         lblAnnualBorrow: "Annual amount borrowed (€)",
@@ -409,7 +499,14 @@
         kpiTotalDebt: "Debt to repay",
         kpiNetEstate: "Net estate",
         kpiTotalInterest: "Total cost (interest)",
-        kpiBreakevenReturn: "Break-even net return",
+        beSectionTitle: "Break-even point by variable (Net estate = €0)",
+        beSectionSub: "Threshold value for each parameter individually, holding all other variables constant.",
+        beWealthLabel: "Min. starting wealth",
+        beBorrowLabel: "Max. annual borrow",
+        beInterestLabel: "Max. interest rate",
+        beReturnLabel: "Min. net return",
+        beStartAgeLabel: "Threshold start age",
+        beDeathAgeLabel: "Max. age at death",
         chartTitle: "Evolution of gross wealth, cumulative debt, and net estate",
         detailsTitle: "Year-by-year breakdown",
         colAge: "Age",
@@ -422,14 +519,35 @@
         dsWealth: "Ending wealth",
         dsDebt: "Cumulative debt",
         dsNet: "Net estate",
-        noCrossover: "Debt never exceeds wealth before death",
+        noCrossover: "Debt never exceeds wealth",
         crossoverAt: (age) => `Debt > wealth at age ${age}`,
+        yrs: (a) => `Age ${a}`,
+        neverSolvent: "Always negative",
+        alwaysSolvent: "> 150 yrs",
+        alwaysPositive: "Always positive",
+        noteMinWealth: "To cover total debt",
+        noteMaxBorrow: "Max sustainable / yr",
+        noteMaxRate: "Above: net estate < 0",
+        noteMinReturn: "Below: net estate < 0",
+        noteStartAge: "To stay solvent at death",
+        noteDeathAge: "Last solvent year",
         locale: "en-IE"
       }
     };
 
     let currentLang = "fr";
     let chart = null;
+
+    function parseFormattedNumber(str) {
+      const cleaned = String(str).replace(/[^\d]/g, "");
+      return cleaned === "" ? 0 : parseFloat(cleaned);
+    }
+
+    function formatThousands(value) {
+      const digits = String(value).replace(/[^\d]/g, "");
+      if (!digits) return "";
+      return digits.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    }
 
     function fmtCurrency(value) {
       return new Intl.NumberFormat(I18N[currentLang].locale, {
@@ -447,10 +565,8 @@
       }).format(value) + " €";
     }
 
-    function simulate(params, overrideReturn = null) {
-      const { initialWealth, annualBorrow, interestRate, startAge, deathAge } = params;
-      const netReturn = overrideReturn !== null ? overrideReturn : params.netReturn;
-
+    function simulate(params) {
+      const { initialWealth, annualBorrow, interestRate, netReturn, startAge, deathAge } = params;
       const rows = [];
       let wealthStart = initialWealth;
       let srd = 0;
@@ -484,16 +600,44 @@
       };
     }
 
-    function findBreakevenReturn(params) {
-      // Binary search for netReturn such that final netEstate == 0
+    // Exact linear break-even for Initial Wealth
+    function breakevenInitialWealth(params) {
+      const n = Math.max(0, params.deathAge - params.startAge + 1);
+      const r = params.netReturn;
+      const factor = Math.pow(1 + r, n);
+      if (factor <= 0) return null;
+      const res0 = simulate({ ...params, initialWealth: 0 }).netEstate;
+      return Math.max(0, -res0 / factor);
+    }
+
+    // Exact linear break-even for Annual Borrow
+    function breakevenAnnualBorrow(params) {
+      const res0 = simulate({ ...params, annualBorrow: 0 }).netEstate;
+      const res1 = simulate({ ...params, annualBorrow: 1 }).netEstate;
+      const slope = res1 - res0;
+      if (slope === 0) return null;
+      const be = -res0 / slope;
+      return be >= 0 ? be : 0;
+    }
+
+    // Exact linear break-even for Interest Rate
+    function breakevenInterestRate(params) {
+      const res0 = simulate({ ...params, interestRate: 0 }).netEstate;
+      const res1 = simulate({ ...params, interestRate: 0.01 }).netEstate;
+      const slope = (res1 - res0) / 0.01;
+      if (slope === 0) return null;
+      return -res0 / slope;
+    }
+
+    // Binary search for Net Return
+    function breakevenNetReturn(params) {
       let low = -0.5;
       let high = 1.0;
-      if (simulate(params, low).netEstate > 0) return low;
-      if (simulate(params, high).netEstate < 0) return high;
-
+      if (simulate({ ...params, netReturn: low }).netEstate > 0) return low;
+      if (simulate({ ...params, netReturn: high }).netEstate < 0) return high;
       for (let i = 0; i < 60; i++) {
         const mid = (low + high) / 2;
-        if (simulate(params, mid).netEstate >= 0) {
+        if (simulate({ ...params, netReturn: mid }).netEstate >= 0) {
           high = mid;
         } else {
           low = mid;
@@ -502,14 +646,48 @@
       return (low + high) / 2;
     }
 
+    // Discrete scan for Starting Age
+    function breakevenStartAge(params) {
+      const t = I18N[currentLang];
+      let firstSolvent = null;
+      let lastSolvent = null;
+      for (let age = 0; age <= params.deathAge; age++) {
+        const ne = simulate({ ...params, startAge: age }).netEstate;
+        if (ne >= 0) {
+          if (firstSolvent === null) firstSolvent = age;
+          lastSolvent = age;
+        }
+      }
+      if (firstSolvent === null) return t.neverSolvent;
+      if (firstSolvent === 0 && lastSolvent === params.deathAge) return t.alwaysPositive;
+      return t.yrs(firstSolvent === 0 ? lastSolvent : firstSolvent);
+    }
+
+    // Discrete scan for Death Age
+    function breakevenDeathAge(params) {
+      const t = I18N[currentLang];
+      let lastSolvent = null;
+      for (let age = params.startAge; age <= 150; age++) {
+        const ne = simulate({ ...params, deathAge: age }).netEstate;
+        if (ne >= 0) {
+          lastSolvent = age;
+        } else {
+          break;
+        }
+      }
+      if (lastSolvent === null) return t.neverSolvent;
+      if (lastSolvent === 150) return t.alwaysSolvent;
+      return t.yrs(lastSolvent);
+    }
+
     function getParams() {
       const startAge = parseInt(document.getElementById("startAge").value, 10) || 0;
       let deathAge = parseInt(document.getElementById("deathAge").value, 10) || startAge;
       if (deathAge < startAge) deathAge = startAge;
 
       return {
-        initialWealth: parseFloat(document.getElementById("initialWealth").value) || 0,
-        annualBorrow: parseFloat(document.getElementById("annualBorrow").value) || 0,
+        initialWealth: parseFormattedNumber(document.getElementById("initialWealth").value),
+        annualBorrow: parseFormattedNumber(document.getElementById("annualBorrow").value),
         interestRate: (parseFloat(document.getElementById("interestRate").value) || 0) / 100,
         netReturn: (parseFloat(document.getElementById("netReturn").value) || 0) / 100,
         startAge,
@@ -530,9 +708,8 @@
       const t = I18N[currentLang];
       const params = getParams();
       const res = simulate(params);
-      const breakeven = findBreakevenReturn(params);
 
-      // Update KPIs
+      // Main KPIs
       document.getElementById("valFinalWealth").textContent = fmtCompact(res.finalWealth);
       document.getElementById("valFinalWealth").title = fmtCurrency(res.finalWealth);
 
@@ -544,15 +721,38 @@
       netCard.classList.add(res.netEstate >= 0 ? "positive" : "negative");
       document.getElementById("valNetEstate").textContent = fmtCompact(res.netEstate);
       document.getElementById("valNetEstate").title = fmtCurrency(res.netEstate);
+      document.getElementById("subCrossover").textContent =
+        res.crossoverAge !== null ? t.crossoverAt(res.crossoverAge) : t.noCrossover;
 
       document.getElementById("valTotalInterest").textContent = fmtCompact(res.totalInterest);
       document.getElementById("valTotalInterest").title = fmtCurrency(res.totalInterest);
 
-      document.getElementById("valBreakevenReturn").textContent = (breakeven * 100).toFixed(2) + " %";
-      document.getElementById("subBreakevenAge").textContent =
-        res.crossoverAge !== null ? t.crossoverAt(res.crossoverAge) : t.noCrossover;
+      // Break-even per variable
+      const beW = breakevenInitialWealth(params);
+      document.getElementById("beWealth").textContent = beW !== null ? fmtCompact(beW) : "—";
+      document.getElementById("beWealth").title = beW !== null ? fmtCurrency(beW) : "";
+      document.getElementById("beWealthNote").textContent = t.noteMinWealth;
 
-      // Update Table
+      const beB = breakevenAnnualBorrow(params);
+      document.getElementById("beBorrow").textContent = beB !== null ? fmtCompact(beB) : "—";
+      document.getElementById("beBorrow").title = beB !== null ? fmtCurrency(beB) : "";
+      document.getElementById("beBorrowNote").textContent = t.noteMaxBorrow;
+
+      const beI = breakevenInterestRate(params);
+      document.getElementById("beInterest").textContent = beI !== null ? (beI * 100).toFixed(2) + " %" : "—";
+      document.getElementById("beInterestNote").textContent = t.noteMaxRate;
+
+      const beR = breakevenNetReturn(params);
+      document.getElementById("beReturn").textContent = (beR * 100).toFixed(2) + " %";
+      document.getElementById("beReturnNote").textContent = t.noteMinReturn;
+
+      document.getElementById("beStartAge").textContent = breakevenStartAge(params);
+      document.getElementById("beStartAgeNote").textContent = t.noteStartAge;
+
+      document.getElementById("beDeathAge").textContent = breakevenDeathAge(params);
+      document.getElementById("beDeathAgeNote").textContent = t.noteDeathAge;
+
+      // Table
       const tbody = document.getElementById("detailBody");
       tbody.innerHTML = res.rows
         .map((r) => `
@@ -568,7 +768,7 @@
         `)
         .join("");
 
-      // Update Chart
+      // Chart
       const labels = res.rows.map((r) => r.age);
       const wealthData = res.rows.map((r) => r.wealthEnd);
       const debtData = res.rows.map((r) => r.srd);
@@ -648,7 +848,19 @@
       }
     }
 
-    document.querySelectorAll("input").forEach((input) => {
+    // Live thousands separator formatting
+    document.querySelectorAll(".thousands-input").forEach((input) => {
+      input.addEventListener("input", () => {
+        const cursorFromEnd = input.value.length - input.selectionStart;
+        const formatted = formatThousands(input.value);
+        input.value = formatted;
+        const newPos = Math.max(0, formatted.length - cursorFromEnd);
+        input.setSelectionRange(newPos, newPos);
+        update();
+      });
+    });
+
+    document.querySelectorAll("input:not(.thousands-input)").forEach((input) => {
       input.addEventListener("input", update);
     });
 
