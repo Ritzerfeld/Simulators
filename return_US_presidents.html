@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>S&P 500 & US Presidents</title>
+<title>S&P 500 & US Presidents — Robert J. Shiller</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <style>
   :root {
@@ -215,7 +215,7 @@
 <div class="container">
   <header>
     <div>
-      <h1 id="t-title">S&P 500 & Présidents des États-Unis</h1>
+      <h1 id="t-title">S&P 500 & Présidents des États-Unis — Source unique Robert J. Shiller</h1>
       <p class="subtitle" id="t-subtitle">Bascule interactive Réel / Nominal • Volatilité & Ratio de Sharpe (vs GS10) • Données 1901–2026</p>
     </div>
     <div class="lang-toggle" role="group" aria-label="Language">
@@ -239,6 +239,16 @@
   </div>
 
   <div class="kpi-grid" id="kpi-grid"></div>
+
+  <div class="card">
+    <h2 id="t-sec-party" style="margin-top:0">Comparaison Démocrates vs Républicains (formules dynamiques)</h2>
+    <div class="table-wrap">
+      <table>
+        <thead id="party-thead"></thead>
+        <tbody id="party-tbody"></tbody>
+      </table>
+    </div>
+  </div>
 
   <div class="charts-grid">
     <div class="card">
@@ -266,16 +276,6 @@
     </div>
   </div>
 
-  <div class="card">
-    <h2 id="t-sec-party" style="margin-top:0">Comparaison Démocrates vs Républicains</h2>
-    <div class="table-wrap">
-      <table>
-        <thead id="party-thead"></thead>
-        <tbody id="party-tbody"></tbody>
-      </table>
-    </div>
-  </div>
-
   <footer id="t-footer">Source : Robert J. Shiller — ie_data (1901–2026)</footer>
 </div>
 
@@ -284,72 +284,104 @@ const RAW = {"presidents":[{"name":"Theodore Roosevelt","start":"1901-09-14","en
 
 const I18N = {
   fr: {
-    title: "S&P 500 & Présidents des États-Unis",
+    title: "S&P 500 & Présidents des États-Unis — Source unique Robert J. Shiller",
     subtitle: "Bascule interactive Réel / Nominal • Volatilité & Ratio de Sharpe (vs GS10) • Données 1901–2026",
     modeLabel: "Mode d'affichage :",
-    optReal: "Réel",
-    optNom: "Nominal",
+    real: "Réel",
+    nominal: "Nominal",
     dateLabel: "Date de début :",
-    secParty: "Comparaison Démocrates vs Républicains",
+    secParty: "Comparaison Démocrates vs Républicains (calculs dynamiques)",
     secPres: "Détail par Président (dynamique selon le mode Réel / Nominal)",
-    chart1Title: "Comparaison Démocrates vs Républicains",
-    chart2Title: "S&P 500 annualisé par Président",
-    chart1Note: "Moyenne simple des mandats (en cohérence avec le tableau comparatif). Note : la volatilité annualisée et le ratio de Sharpe sont calculés sur la série mensuelle filtrée par parti.",
-    footer: "Source : Robert J. Shiller — ie_data (sept. 1901 – déc. 2026). Rendements total return pour le S&P 500 réel et les obligations 10 ans.",
-    partyDem: "Démocrate",
-    partyRep: "Républicain",
-    kpis: [
-      { label: "Nb Présidents", cls: "" },
-      { label: "S&P 500 Ann. (Moy.)", cls: "" },
-      { label: "Volatilité S&P 500", cls: "" },
-      { label: "Sharpe S&P 500", cls: "" },
-      { label: "GS10 / Oblig. 10A", cls: "" },
-      { label: "Dém. S&P 500 Ann.", cls: "dem" },
-      { label: "Dém. Sharpe", cls: "dem" },
-      { label: "Rép. S&P 500 Ann.", cls: "rep" },
-      { label: "Rép. Sharpe", cls: "rep" }
+    dem: "Démocrates",
+    rep: "Républicains",
+    demParty: "Démocrate",
+    repParty: "Républicain",
+    kpis: (m) => [
+      "OBSERVATIONS (MOIS)", "MOIS DÉMOCRATES", "MOIS RÉPUBLICAINS",
+      `S&P ${m.toUpperCase()} (DÉM. / AN)`, `S&P ${m.toUpperCase()} (RÉP. / AN)`,
+      "OBLIG. 10A (DÉM. / AN)", "OBLIG. 10A (RÉP. / AN)", "GS10 MOYEN (DÉM.)",
+      `VOLATILITÉ ${m.toUpperCase()} (DÉM. / AN)`, `VOLATILITÉ ${m.toUpperCase()} (RÉP. / AN)`,
+      `SHARPE ${m.toUpperCase()} (DÉM.)`, `SHARPE ${m.toUpperCase()} (RÉP.)`
     ],
-    partyCols: ["Parti", "Nb mandats", "S&P 500 Cumulé", "S&P 500 Ann. (Moy.)", "Volatilité S&P 500", "Sharpe S&P 500", "GS10 / Oblig. 10A", "Inflation Ann.", "Surperf. vs Oblig."],
-    presCols: ["Président", "Parti", "Début", "Fin", "Durée (ans)", "Mois", "S&P 500 Cumulé", "S&P 500 Ann.", "Volatilité S&P 500", "Sharpe S&P 500", "GS10 / Oblig. 10A", "Inflation Ann.", "Surperf. vs Oblig."],
-    seriesCum: "S&P 500 Cumulé",
-    seriesAnn: "S&P 500 Annualisé",
-    seriesVol: "Volatilité",
-    seriesSharpe: "Sharpe",
-    seriesBond: "GS10 / Oblig. 10A"
+    partyHeaders: [
+      "Indicateur", "Démocrates (Mensuel)", "Républicains (Mensuel)",
+      "Démocrates (Annualisé)", "Républicains (Annualisé)", "Écart (Dém. − Rép. / an)",
+      "Écart-type Dém. / an", "Écart-type Rép. / an", "Sharpe Dém. (vs GS10)", "Sharpe Rép. (vs GS10)"
+    ],
+    rows: {
+      spReal: "S&P 500 réel",
+      spNom: "S&P 500 nominal",
+      inf: "Inflation (CPI)",
+      bond: "Obligations 10 ans total return",
+      gs10: "Taux long GS10 YTM"
+    },
+    presHeaders: (m) => [
+      "Président", "Parti", "Mois", `S&P ${m} / an`,
+      "S&P Réel / an", "S&P Nominal / an", "Inflation / an",
+      "Oblig. 10a / an", "GS10 moy.", `Écart-type ${m} / an`, `Sharpe ${m} (vs GS10)`
+    ],
+    chart1Title: (m) => `Comparaison Démocrates vs Républicains (Mode ${m})`,
+    chart1Labels: (m) => [
+      `S&P 500 ${m} (Perf. / an)`,
+      `Volatilité ${m} (Écart-type / an)`,
+      `Ratio de Sharpe ${m} (vs GS10)`,
+      "Inflation (CPI)",
+      "Obligations 10 ans TR",
+      "Taux long GS10 YTM"
+    ],
+    chart1Note: "Note : en mode Réel, le ratio de Sharpe utilise GS10 − Inflation comme taux sans risque réel ; en mode Nominal, il utilise GS10.",
+    chart2Title: (m) => `S&P 500 ${m} annualisé par Président`,
+    footer: "Source unique : Robert J. Shiller — ie_data (sept. 1901 – déc. 2026). Rendements total return pour le S&P 500 réel et les obligations 10 ans."
   },
   en: {
-    title: "S&P 500 & U.S. Presidents",
-    subtitle: "Interactive Real / Nominal toggle • Volatility & Sharpe Ratio (vs GS10) • Data 1901–2026",
+    title: "S&P 500 & U.S. Presidents — Robert J. Shiller Single Source",
+    subtitle: "Interactive Real / Nominal toggle • Volatility & Sharpe Ratio (vs GS10) • 1901–2026 Data",
     modeLabel: "Display mode:",
-    optReal: "Real",
-    optNom: "Nominal",
+    real: "Real",
+    nominal: "Nominal",
     dateLabel: "Start date:",
-    secParty: "Democrats vs Republicans Comparison",
-    secPres: "Detail by President (dynamic by Real / Nominal mode)",
-    chart1Title: "Democrats vs Republicans Comparison",
-    chart2Title: "Annualized S&P 500 by President",
-    chart1Note: "Simple average across terms (consistent with the comparison table). Note: annualized volatility and Sharpe ratio are computed on the party-filtered monthly series.",
-    footer: "Source: Robert J. Shiller — ie_data (Sep 1901 – Dec 2026). Total return series for real S&P 500 and 10-year Treasury bonds.",
-    partyDem: "Democrat",
-    partyRep: "Republican",
-    kpis: [
-      { label: "Presidents", cls: "" },
-      { label: "S&P 500 Ann. (Avg)", cls: "" },
-      { label: "S&P 500 Volatility", cls: "" },
-      { label: "S&P 500 Sharpe", cls: "" },
-      { label: "GS10 / 10Y Bond", cls: "" },
-      { label: "Dem S&P 500 Ann.", cls: "dem" },
-      { label: "Dem Sharpe", cls: "dem" },
-      { label: "Rep S&P 500 Ann.", cls: "rep" },
-      { label: "Rep Sharpe", cls: "rep" }
+    secParty: "Democrats vs Republicans Comparison (dynamic calculations)",
+    secPres: "Breakdown by President (dynamic by Real / Nominal mode)",
+    dem: "Democrats",
+    rep: "Republicans",
+    demParty: "Democrat",
+    repParty: "Republican",
+    kpis: (m) => [
+      "OBSERVATIONS (MONTHS)", "DEMOCRAT MONTHS", "REPUBLICAN MONTHS",
+      `S&P ${m.toUpperCase()} (DEM. / YR)`, `S&P ${m.toUpperCase()} (REP. / YR)`,
+      "10Y BONDS (DEM. / YR)", "10Y BONDS (REP. / YR)", "AVG GS10 (DEM.)",
+      `${m.toUpperCase()} VOLATILITY (DEM. / YR)`, `${m.toUpperCase()} VOLATILITY (REP. / YR)`,
+      `${m.toUpperCase()} SHARPE (DEM.)`, `${m.toUpperCase()} SHARPE (REP.)`
     ],
-    partyCols: ["Party", "Terms", "S&P 500 Cum.", "S&P 500 Ann. (Avg)", "S&P 500 Volatility", "S&P 500 Sharpe", "GS10 / 10Y Bond", "Inflation Ann.", "Outperf. vs Bond"],
-    presCols: ["President", "Party", "Start", "End", "Years", "Months", "S&P 500 Cum.", "S&P 500 Ann.", "S&P 500 Volatility", "S&P 500 Sharpe", "GS10 / 10Y Bond", "Inflation Ann.", "Outperf. vs Bond"],
-    seriesCum: "S&P 500 Cum.",
-    seriesAnn: "S&P 500 Annualized",
-    seriesVol: "Volatility",
-    seriesSharpe: "Sharpe",
-    seriesBond: "GS10 / 10Y Bond"
+    partyHeaders: [
+      "Metric", "Democrats (Monthly)", "Republicans (Monthly)",
+      "Democrats (Annualized)", "Republicans (Annualized)", "Spread (Dem. − Rep. / yr)",
+      "Dem. Std Dev / yr", "Rep. Std Dev / yr", "Dem. Sharpe (vs GS10)", "Rep. Sharpe (vs GS10)"
+    ],
+    rows: {
+      spReal: "S&P 500 real",
+      spNom: "S&P 500 nominal",
+      inf: "Inflation (CPI)",
+      bond: "10-year Bonds total return",
+      gs10: "Long rate GS10 YTM"
+    },
+    presHeaders: (m) => [
+      "President", "Party", "Months", `S&P ${m} / yr`,
+      "S&P Real / yr", "S&P Nominal / yr", "Inflation / yr",
+      "10Y Bonds / yr", "Avg GS10", `${m} Std Dev / yr`, `${m} Sharpe (vs GS10)`
+    ],
+    chart1Title: (m) => `Democrats vs Republicans Comparison (${m} mode)`,
+    chart1Labels: (m) => [
+      `S&P 500 ${m} (Perf. / yr)`,
+      `${m} Volatility (Std Dev / yr)`,
+      `${m} Sharpe Ratio (vs GS10)`,
+      "Inflation (CPI)",
+      "10Y Bonds TR",
+      "Long rate GS10 YTM"
+    ],
+    chart1Note: "Note: in Real mode, Sharpe ratio uses GS10 − Inflation as the real risk-free proxy; in Nominal mode, it uses GS10.",
+    chart2Title: (m) => `Annualized S&P 500 ${m} by President`,
+    footer: "Single source: Robert J. Shiller — ie_data (Sep 1901 – Dec 2026). Real Total Return series for S&P 500 real and 10-year Treasury bonds."
   }
 };
 
@@ -357,251 +389,273 @@ let lang = "fr";
 let chartParty = null;
 let chartPres = null;
 
-function setLang(newLang) {
-  lang = newLang;
-  document.getElementById("btn-fr").classList.toggle("active", lang === "fr");
-  document.getElementById("btn-en").classList.toggle("active", lang === "en");
+function setLang(l) {
+  lang = l;
+  document.getElementById("btn-fr").classList.toggle("active", l === "fr");
+  document.getElementById("btn-en").classList.toggle("active", l === "en");
   render();
 }
 
-function fmtPct(v, dec = 1) {
-  if (v === null || v === undefined || Number.isNaN(v)) return "—";
-  return (v * 100).toFixed(dec) + "%";
+function mean(arr) {
+  const v = arr.filter(x => x !== null && !Number.isNaN(x));
+  if (!v.length) return null;
+  return v.reduce((a, b) => a + b, 0) / v.length;
 }
 
-function fmtNum(v, dec = 2) {
-  if (v === null || v === undefined || Number.isNaN(v)) return "—";
-  return v.toFixed(dec);
+function stdSample(arr) {
+  const v = arr.filter(x => x !== null && !Number.isNaN(x));
+  if (v.length < 2) return null;
+  const m = v.reduce((a, b) => a + b, 0) / v.length;
+  const ss = v.reduce((a, b) => a + (b - m) * (b - m), 0);
+  return Math.sqrt(ss / (v.length - 1));
 }
 
-function sampleStd(arr) {
-  const n = arr.length;
-  if (n < 2) return 0;
-  const mean = arr.reduce((a, b) => a + b, 0) / n;
-  const sq = arr.reduce((acc, x) => acc + (x - mean) ** 2, 0);
-  return Math.sqrt(sq / (n - 1));
+function ann(m) {
+  return m === null ? null : Math.pow(1 + m, 12) - 1;
 }
 
-function computeStats(rows, mode) {
-  const n = rows.length;
-  if (!n) {
-    return { n: 0, years: 0, spCum: 0, spAnn: 0, spVol: 0, spSharpe: 0, bondAnn: 0, infAnn: 0, spread: 0 };
+function fmtPct(v, d = 2) {
+  if (v === null || Number.isNaN(v)) return "—";
+  return (v * 100).toFixed(d).replace(".", lang === "fr" ? "," : ".") + " %";
+}
+
+function fmtNum(v, d = 2) {
+  if (v === null || Number.isNaN(v)) return "—";
+  return v.toFixed(d).replace(".", lang === "fr" ? "," : ".");
+}
+
+function heatColor(v, min, max) {
+  if (v === null || Number.isNaN(v)) return "transparent";
+  if (v >= 0) {
+    const t = Math.min(1, v / (max || 1));
+    const r = Math.round(255 + t * (134 - 255));
+    const g = Math.round(255 + t * (239 - 255));
+    const b = Math.round(255 + t * (172 - 255));
+    return `rgb(${r},${g},${b})`;
+  } else {
+    const t = Math.min(1, v / (min || -1));
+    const r = Math.round(255 + t * (252 - 255));
+    const g = Math.round(255 + t * (165 - 255));
+    const b = Math.round(255 + t * (165 - 255));
+    return `rgb(${r},${g},${b})`;
   }
-  const idxSp = mode === "Réel" ? 4 : 5;
-  const idxBond = mode === "Réel" ? 6 : 7;
-
-  let spProd = 1;
-  let bondProd = 1;
-  let infProd = 1;
-  const spRet = [];
-  const rfMonthly = [];
-
-  for (const r of rows) {
-    const inf = r[3];
-    const sp = r[idxSp];
-    const bond = r[idxBond];
-    spProd *= (1 + sp);
-    bondProd *= (1 + bond);
-    infProd *= (1 + inf);
-    spRet.push(sp);
-    rfMonthly.push(mode === "Réel" ? (1 + bond) / (1 + inf) - 1 : bond);
-  }
-
-  const years = n / 12;
-  const spCum = spProd - 1;
-  const spAnn = spProd ** (1 / years) - 1;
-  const bondAnn = bondProd ** (1 / years) - 1;
-  const infAnn = infProd ** (1 / years) - 1;
-  const spVol = sampleStd(spRet) * Math.sqrt(12);
-
-  const excess = spRet.map((x, i) => x - rfMonthly[i]);
-  const exMean = excess.reduce((a, b) => a + b, 0) / n;
-  const exStd = sampleStd(excess);
-  const spSharpe = exStd > 0 ? (exMean / exStd) * Math.sqrt(12) : 0;
-
-  return { n, years, spCum, spAnn, spVol, spSharpe, bondAnn, infAnn, spread: spAnn - bondAnn };
-}
-
-function partyLabel(p) {
-  if (p === "Démocrate") return I18N[lang].partyDem;
-  if (p === "Républicain") return I18N[lang].partyRep;
-  return p;
 }
 
 function render() {
   const t = I18N[lang];
-  document.documentElement.lang = lang;
+  const modeRaw = document.getElementById("mode-select").value;
+  const isReal = modeRaw === "Réel";
+  const modeLabel = isReal ? t.real : t.nominal;
+  const startDate = document.getElementById("start-date").value || "1901-09-01";
+
+  // Update static text
   document.getElementById("t-title").textContent = t.title;
   document.getElementById("t-subtitle").textContent = t.subtitle;
   document.getElementById("t-mode-label").textContent = t.modeLabel;
-  document.getElementById("opt-real").textContent = t.optReal;
-  document.getElementById("opt-nom").textContent = t.optNom;
+  document.getElementById("opt-real").textContent = t.real;
+  document.getElementById("opt-nom").textContent = t.nominal;
   document.getElementById("t-date-label").textContent = t.dateLabel;
   document.getElementById("t-sec-party").textContent = t.secParty;
   document.getElementById("t-sec-pres").textContent = t.secPres;
-  document.getElementById("t-chart1-title").textContent = t.chart1Title;
-  document.getElementById("t-chart2-title").textContent = t.chart2Title;
+  document.getElementById("t-chart1-title").textContent = t.chart1Title(modeLabel);
   document.getElementById("t-chart1-note").textContent = t.chart1Note;
+  document.getElementById("t-chart2-title").textContent = t.chart2Title(modeLabel);
   document.getElementById("t-footer").textContent = t.footer;
 
-  const mode = document.getElementById("mode-select").value;
-  const startDate = document.getElementById("start-date").value || "1901-09-01";
+  // Filter records by startDate
+  // Record layout: [eom, pres, isRep(0/1), inf, sp_real, sp_nom, bond_real, gs10_dec]
+  const filt = RAW.records.filter(r => r[0] >= startDate);
+  const dem = filt.filter(r => r[2] === 0);
+  const rep = filt.filter(r => r[2] === 1);
 
-  const filtered = RAW.records.filter(r => r[0] >= startDate);
-  const byPres = new Map();
-  for (const r of filtered) {
-    const name = r[1];
-    if (!byPres.has(name)) byPres.set(name, []);
-    byPres.get(name).push(r);
-  }
-
-  const presRows = [];
-  for (const p of RAW.presidents) {
-    const rows = byPres.get(p.name);
-    if (!rows || !rows.length) continue;
-    const st = computeStats(rows, mode);
-    presRows.push({ ...p, ...st });
-  }
-
-  const partyGroups = { "Démocrate": [], "Républicain": [] };
-  for (const pr of presRows) {
-    if (partyGroups[pr.party]) partyGroups[pr.party].push(pr);
-  }
-
-  const partySummary = ["Démocrate", "Républicain"].map(party => {
-    const list = partyGroups[party];
-    const rows = filtered.filter(r => (r[2] === 0 ? "Démocrate" : "Républicain") === party);
-    const seriesStats = computeStats(rows, mode);
-    const avg = (key) => list.length ? list.reduce((a, x) => a + x[key], 0) / list.length : 0;
+  const calcBlock = (rows, idx, annualize = true) => {
+    const vals = rows.map(r => r[idx]);
+    const m = mean(vals);
+    const s = stdSample(vals);
     return {
-      party,
-      count: list.length,
-      spCumAvg: avg("spCum"),
-      spAnnAvg: avg("spAnn"),
-      spVol: seriesStats.spVol,
-      spSharpe: seriesStats.spSharpe,
-      bondAvg: avg("bondAnn"),
-      infAvg: avg("infAnn"),
-      spreadAvg: avg("spread")
+      m,
+      a: annualize ? ann(m) : m,
+      std: s === null ? null : (annualize ? s * Math.sqrt(12) : s)
     };
-  });
+  };
 
-  const allStats = computeStats(filtered, mode);
-  const demS = partySummary[0];
-  const repS = partySummary[1];
+  const dInf = calcBlock(dem, 3, true),  rInf = calcBlock(rep, 3, true);
+  const dSpR = calcBlock(dem, 4, true),  rSpR = calcBlock(rep, 4, true);
+  const dSpN = calcBlock(dem, 5, true),  rSpN = calcBlock(rep, 5, true);
+  const dBnd = calcBlock(dem, 6, true),  rBnd = calcBlock(rep, 6, true);
+  const dGs  = calcBlock(dem, 7, false), rGs  = calcBlock(rep, 7, false);
 
+  const shSpRD = (dSpR.a !== null && dGs.a !== null && dInf.a !== null && dSpR.std) ? (dSpR.a - (dGs.a - dInf.a)) / dSpR.std : null;
+  const shSpRR = (rSpR.a !== null && rGs.a !== null && rInf.a !== null && rSpR.std) ? (rSpR.a - (rGs.a - rInf.a)) / rSpR.std : null;
+  const shSpND = (dSpN.a !== null && dGs.a !== null && dSpN.std) ? (dSpN.a - dGs.a) / dSpN.std : null;
+  const shSpNR = (rSpN.a !== null && rGs.a !== null && rSpN.std) ? (rSpN.a - rGs.a) / rSpN.std : null;
+
+  const dSel = isReal ? dSpR : dSpN;
+  const rSel = isReal ? rSpR : rSpN;
+  const shSelD = isReal ? shSpRD : shSpND;
+  const shSelR = isReal ? shSpRR : shSpNR;
+
+  // Render KPI cards
+  const kpiLabels = t.kpis(modeLabel);
   const kpiVals = [
-    String(presRows.length),
-    fmtPct(allStats.spAnn, 1),
-    fmtPct(allStats.spVol, 1),
-    fmtNum(allStats.spSharpe, 2),
-    fmtPct(allStats.bondAnn, 1),
-    fmtPct(demS.spAnnAvg, 1),
-    fmtNum(demS.spSharpe, 2),
-    fmtPct(repS.spAnnAvg, 1),
-    fmtNum(repS.spSharpe, 2)
+    [filt.length, ""],
+    [dem.length, "dem"],
+    [rep.length, "rep"],
+    [fmtPct(dSel.a), "dem"],
+    [fmtPct(rSel.a), "rep"],
+    [fmtPct(dBnd.a), "dem"],
+    [fmtPct(rBnd.a), "rep"],
+    [fmtPct(dGs.a), "dem"],
+    [fmtPct(dSel.std), "dem"],
+    [fmtPct(rSel.std), "rep"],
+    [fmtNum(shSelD), "dem"],
+    [fmtNum(shSelR), "rep"]
   ];
-  document.getElementById("kpi-grid").innerHTML = t.kpis.map((k, i) => `
-    <div class="kpi-card ${k.cls}">
-      <div class="kpi-label">${k.label}</div>
-      <div class="kpi-value">${kpiVals[i]}</div>
+  document.getElementById("kpi-grid").innerHTML = kpiLabels.map((lbl, i) => `
+    <div class="kpi-card ${kpiVals[i][1]}">
+      <div class="kpi-label">${lbl}</div>
+      <div class="kpi-value">${kpiVals[i][0]}</div>
     </div>
   `).join("");
 
-  document.getElementById("party-thead").innerHTML = `
-    <tr>${t.partyCols.map((c, i) => `<th class="${i >= 4 ? 'slate' : ''}">${c}</th>`).join("")}</tr>
-  `;
-  document.getElementById("party-tbody").innerHTML = partySummary.map(s => `
-    <tr class="${s.party === 'Démocrate' ? 'dem-row' : 'rep-row'}">
-      <td class="left">${partyLabel(s.party)}</td>
-      <td class="center">${s.count}</td>
-      <td>${fmtPct(s.spCumAvg, 1)}</td>
-      <td class="bold">${fmtPct(s.spAnnAvg, 1)}</td>
-      <td>${fmtPct(s.spVol, 1)}</td>
-      <td class="bold">${fmtNum(s.spSharpe, 2)}</td>
-      <td>${fmtPct(s.bondAvg, 1)}</td>
-      <td>${fmtPct(s.infAvg, 1)}</td>
-      <td class="bold">${fmtPct(s.spreadAvg, 1)}</td>
+  // Render Party Table
+  document.getElementById("party-thead").innerHTML =
+    `<tr>${t.partyHeaders.map(h => `<th>${h}</th>`).join("")}</tr>`;
+
+  const pRows = [
+    [t.rows.spReal, dSpR, rSpR, shSpRD, shSpRR],
+    [t.rows.spNom,  dSpN, rSpN, shSpND, shSpNR],
+    [t.rows.inf,    dInf, rInf, null, null],
+    [t.rows.bond,   dBnd, rBnd, null, null],
+    [t.rows.gs10,   dGs,  rGs,  null, null],
+  ];
+  document.getElementById("party-tbody").innerHTML = pRows.map(([name, d, r, sd, sr], idx) => `
+    <tr class="${idx % 2 ? "zebra" : ""}">
+      <td class="left">${name}</td>
+      <td>${fmtPct(d.m)}</td>
+      <td>${fmtPct(r.m)}</td>
+      <td class="bold">${fmtPct(d.a)}</td>
+      <td class="bold">${fmtPct(r.a)}</td>
+      <td class="bold">${fmtPct(d.a !== null && r.a !== null ? d.a - r.a : null)}</td>
+      <td>${fmtPct(d.std)}</td>
+      <td>${fmtPct(r.std)}</td>
+      <td class="bold">${sd === null ? "—" : fmtNum(sd)}</td>
+      <td class="bold">${sr === null ? "—" : fmtNum(sr)}</td>
     </tr>
   `).join("");
 
-  document.getElementById("pres-thead").innerHTML = `
-    <tr>${t.presCols.map((c, i) => `<th class="${i >= 8 ? 'slate' : ''}">${c}</th>`).join("")}</tr>
-  `;
-  document.getElementById("pres-tbody").innerHTML = presRows.map((p, idx) => `
-    <tr class="${idx % 2 === 1 ? 'zebra' : ''}">
-      <td class="left">${p.name}</td>
-      <td class="center">${partyLabel(p.party)}</td>
-      <td class="center">${p.start}</td>
-      <td class="center">${p.end}</td>
-      <td>${p.years.toFixed(1)}</td>
-      <td class="center">${p.n}</td>
-      <td>${fmtPct(p.spCum, 1)}</td>
-      <td class="bold">${fmtPct(p.spAnn, 1)}</td>
-      <td>${fmtPct(p.spVol, 1)}</td>
-      <td class="bold">${fmtNum(p.spSharpe, 2)}</td>
-      <td>${fmtPct(p.bondAnn, 1)}</td>
-      <td>${fmtPct(p.infAnn, 1)}</td>
-      <td class="bold">${fmtPct(p.spread, 1)}</td>
-    </tr>
-  `).join("");
+  // Render Presidents Table
+  const presStats = RAW.presidents.map(p => {
+    const rows = filt.filter(r => r[1] === p.name);
+    const spR = calcBlock(rows, 4, true);
+    const spN = calcBlock(rows, 5, true);
+    const inf = calcBlock(rows, 3, true);
+    const bnd = calcBlock(rows, 6, true);
+    const gs  = calcBlock(rows, 7, false);
+    const sel = isReal ? spR : spN;
+    const rf  = (gs.a !== null && inf.a !== null) ? (isReal ? gs.a - inf.a : gs.a) : null;
+    const sh  = (sel.a !== null && rf !== null && sel.std) ? (sel.a - rf) / sel.std : null;
+    return { ...p, n: rows.length, sel, spR, spN, inf, bnd, gs, sh };
+  }).filter(p => p.n > 0);
+
+  const selVals = presStats.map(p => p.sel.a).filter(v => v !== null);
+  const shVals  = presStats.map(p => p.sh).filter(v => v !== null);
+  const minSel = Math.min(...selVals, 0), maxSel = Math.max(...selVals, 0.01);
+  const minSh  = Math.min(...shVals, 0),  maxSh  = Math.max(...shVals, 0.01);
+
+  document.getElementById("pres-thead").innerHTML =
+    `<tr>${t.presHeaders(modeLabel).map(h => `<th class="slate">${h}</th>`).join("")}</tr>`;
+
+  document.getElementById("pres-tbody").innerHTML = presStats.map(p => {
+    const isDem = p.party === "Démocrate";
+    return `
+      <tr class="${isDem ? "dem-row" : "rep-row"}">
+        <td class="left">${p.name}</td>
+        <td class="center">${isDem ? t.demParty : t.repParty}</td>
+        <td class="center">${p.n}</td>
+        <td class="bold" style="background:${heatColor(p.sel.a, minSel, maxSel)}">${fmtPct(p.sel.a, 1)}</td>
+        <td>${fmtPct(p.spR.a, 1)}</td>
+        <td>${fmtPct(p.spN.a, 1)}</td>
+        <td>${fmtPct(p.inf.a, 1)}</td>
+        <td>${fmtPct(p.bnd.a, 1)}</td>
+        <td>${fmtPct(p.gs.a, 1)}</td>
+        <td>${fmtPct(p.sel.std, 1)}</td>
+        <td class="bold" style="background:${heatColor(p.sh, minSh, maxSh)}">${fmtNum(p.sh, 2)}</td>
+      </tr>
+    `;
+  }).join("");
+
+  // Chart 1: Party Comparison (6 categories matching Excel v11)
+  const c1Labels = t.chart1Labels(modeLabel);
+  const c1Dem = [dSel.a, dSel.std, shSelD, dInf.a, dBnd.a, dGs.a].map(v => v === null ? 0 : +v.toFixed(4));
+  const c1Rep = [rSel.a, rSel.std, shSelR, rInf.a, rBnd.a, rGs.a].map(v => v === null ? 0 : +v.toFixed(4));
 
   if (chartParty) chartParty.destroy();
   chartParty = new Chart(document.getElementById("chart-party"), {
     type: "bar",
     data: {
-      labels: partySummary.map(s => partyLabel(s.party)),
+      labels: c1Labels,
       datasets: [
-        {
-          label: t.seriesCum,
-          data: partySummary.map(s => +(s.spCumAvg * 100).toFixed(2)),
-          backgroundColor: "#1B365D"
-        },
-        {
-          label: t.seriesAnn,
-          data: partySummary.map(s => +(s.spAnnAvg * 100).toFixed(2)),
-          backgroundColor: "#2563EB"
-        },
-        {
-          label: t.seriesVol,
-          data: partySummary.map(s => +(s.spVol * 100).toFixed(2)),
-          backgroundColor: "#64748B"
-        },
-        {
-          label: t.seriesBond,
-          data: partySummary.map(s => +(s.bondAvg * 100).toFixed(2)),
-          backgroundColor: "#D97706"
-        }
+        { label: t.dem, data: c1Dem, backgroundColor: "#1D4ED8", borderRadius: 4 },
+        { label: t.rep, data: c1Rep, backgroundColor: "#DC2626", borderRadius: 4 }
       ]
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { position: "bottom" } },
+      plugins: {
+        legend: { position: "bottom" },
+        tooltip: {
+          callbacks: {
+            label: ctx => {
+              const idx = ctx.dataIndex;
+              const v = ctx.raw;
+              return `${ctx.dataset.label}: ${idx === 2 ? fmtNum(v, 2) : fmtPct(v, 2)}`;
+            }
+          }
+        }
+      },
       scales: {
-        y: { ticks: { callback: v => v + "%" } }
+        y: {
+          ticks: { callback: v => v.toFixed(2) }
+        }
       }
     }
   });
+
+  // Chart 2: Horizontal Bar by President
+  const c2Labels = presStats.map(p => p.name);
+  const c2Vals = presStats.map(p => p.sel.a === null ? 0 : +(p.sel.a * 100).toFixed(2));
+  const c2Colors = presStats.map(p => p.party === "Démocrate" ? "#1D4ED8" : "#DC2626");
 
   if (chartPres) chartPres.destroy();
   chartPres = new Chart(document.getElementById("chart-pres"), {
     type: "bar",
     data: {
-      labels: presRows.map(p => p.name),
+      labels: c2Labels,
       datasets: [{
-        label: t.seriesAnn,
-        data: presRows.map(p => +(p.spAnn * 100).toFixed(2)),
-        backgroundColor: presRows.map(p => p.party === "Démocrate" ? "#1D4ED8" : "#DC2626")
+        label: `S&P 500 ${modeLabel} / an (%)`,
+        data: c2Vals,
+        backgroundColor: c2Colors,
+        borderRadius: 3
       }]
     },
     options: {
       indexAxis: "y",
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => `${ctx.raw.toFixed(1).replace(".", lang === "fr" ? "," : ".")} %`
+          }
+        }
+      },
       scales: {
-        x: { ticks: { callback: v => v + "%" } }
+        x: {
+          ticks: { callback: v => v + " %" }
+        }
       }
     }
   });
