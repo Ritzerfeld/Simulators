@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Buy, Borrow, Die — Simulation</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #1d4ed8;
+      --primary-light: #eff6ff;
+      --success: #059669;
+      --danger: #dc2626;
+      --warning: #d97706;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 4px;
+    }
+
+    .lang-toggle {
+      display: inline-flex;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      padding: 7px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--muted);
+      transition: all 0.15s ease;
+    }
+
+    .lang-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: var(--text);
+    }
+
+    .inputs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: #fff;
+      transition: border-color 0.15s;
+    }
+
+    .field input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .kpi-value {
+      font-size: 1.28rem;
+      font-weight: 700;
+      margin-top: 6px;
+      color: var(--text);
+    }
+
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .kpi.positive .kpi-value { color: var(--success); }
+    .kpi.negative .kpi-value { color: var(--danger); }
+    .kpi.highlight {
+      background: var(--primary-light);
+      border-color: #bfdbfe;
+    }
+    .kpi.highlight .kpi-value { color: var(--primary); }
+
+    .chart-wrapper {
+      position: relative;
+      height: 360px;
+      width: 100%;
+    }
+
+    details {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 16px 20px;
+      font-weight: 600;
+      font-size: 0.96rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+      background: #fff;
+    }
+
+    summary::-webkit-details-marker { display: none; }
+
+    summary::after {
+      content: "▾";
+      font-size: 1.1rem;
+      color: var(--muted);
+      transition: transform 0.2s ease;
+    }
+
+    details[open] summary::after {
+      transform: rotate(180deg);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-top: 1px solid var(--border);
+      max-height: 460px;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      white-space: nowrap;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #f8fafc;
+      color: var(--muted);
+      font-weight: 600;
+      text-align: right;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    thead th:first-child,
+    tbody td:first-child {
+      text-align: center;
+    }
+
+    tbody td {
+      text-align: right;
+      padding: 9px 14px;
+      border-bottom: 1px solid #f1f5f9;
+      font-variant-numeric: tabular-nums;
+    }
+
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    tbody tr.breakeven-row {
+      background: #fef2f2;
+    }
+
+    .neg { color: var(--danger); font-weight: 600; }
+    .pos { color: var(--success); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1 data-i18n="title">Simulation Buy, Borrow, Die</h1>
+        <p class="subtitle" data-i18n="subtitle">
+          Modélisez l'évolution du patrimoine, de la dette cumulée (SRD) et du point mort jusqu'au décès.
+        </p>
+      </div>
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button class="lang-btn active" data-lang="fr">FR</button>
+        <button class="lang-btn" data-lang="en">EN</button>
+      </div>
+    </header>
+
+    <!-- Parameters -->
+    <section class="card">
+      <div class="card-title" data-i18n="paramsTitle">Paramètres du scénario</div>
+      <div class="inputs-grid">
+        <div class="field">
+          <label for="initialWealth" data-i18n="lblInitialWealth">Fortune de départ (€)</label>
+          <input type="number" id="initialWealth" value="5000000000" step="10000000" min="0" />
+        </div>
+        <div class="field">
+          <label for="annualBorrow" data-i18n="lblAnnualBorrow">Montant emprunté / an (€)</label>
+          <input type="number" id="annualBorrow" value="100000000" step="1000000" min="0" />
+        </div>
+        <div class="field">
+          <label for="interestRate" data-i18n="lblInterestRate">Taux d'intérêt (%)</label>
+          <input type="number" id="interestRate" value="2.0" step="0.1" min="0" />
+        </div>
+        <div class="field">
+          <label for="netReturn" data-i18n="lblNetReturn">Rendement net (%)</label>
+          <input type="number" id="netReturn" value="6.0" step="0.1" min="-50" />
+        </div>
+        <div class="field">
+          <label for="startAge" data-i18n="lblStartAge">Âge de départ</label>
+          <input type="number" id="startAge" value="40" step="1" min="0" max="120" />
+        </div>
+        <div class="field">
+          <label for="deathAge" data-i18n="lblDeathAge">Âge du décès</label>
+          <input type="number" id="deathAge" value="90" step="1" min="1" max="130" />
+        </div>
+      </div>
+    </section>
+
+    <!-- KPIs -->
+    <section class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label" data-i18n="kpiFinalWealth">Fortune finale</div>
+        <div class="kpi-value" id="valFinalWealth">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label" data-i18n="kpiTotalDebt">À rembourser (SRD)</div>
+        <div class="kpi-value" id="valTotalDebt">—</div>
+      </div>
+      <div class="kpi" id="cardNetEstate">
+        <div class="kpi-label" data-i18n="kpiNetEstate">Succession nette</div>
+        <div class="kpi-value" id="valNetEstate">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label" data-i18n="kpiTotalInterest">Coût total (intérêts)</div>
+        <div class="kpi-value" id="valTotalInterest">—</div>
+      </div>
+      <div class="kpi highlight">
+        <div class="kpi-label" data-i18n="kpiBreakevenReturn">Point mort (rendement net)</div>
+        <div class="kpi-value" id="valBreakevenReturn">—</div>
+        <div class="kpi-sub" id="subBreakevenAge">—</div>
+      </div>
+    </section>
+
+    <!-- Chart -->
+    <section class="card">
+      <div class="card-title" data-i18n="chartTitle">Évolution de la fortune brute, de la dette et de la succession nette</div>
+      <div class="chart-wrapper">
+        <canvas id="bbdChart"></canvas>
+      </div>
+    </section>
+
+    <!-- Collapsible yearly detail table -->
+    <details>
+      <summary data-i18n="detailsTitle">Détail par année</summary>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="colAge">Âge</th>
+              <th data-i18n="colStartWealth">Fortune début d'année</th>
+              <th data-i18n="colInterest">Intérêts</th>
+              <th data-i18n="colBorrowed">Montant emprunté</th>
+              <th data-i18n="colSRD">SRD (dette cumulée)</th>
+              <th data-i18n="colEndWealth">Fortune fin d'année</th>
+              <th data-i18n="colNet">Succession nette</th>
+            </tr>
+          </thead>
+          <tbody id="detailBody"></tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+
+  <script>
+    const I18N = {
+      fr: {
+        title: "Simulation Buy, Borrow, Die",
+        subtitle: "Modélisez l'évolution du patrimoine, de la dette cumulée (SRD) et du point mort jusqu'au décès.",
+        paramsTitle: "Paramètres du scénario",
+        lblInitialWealth: "Fortune de départ (€)",
+        lblAnnualBorrow: "Montant emprunté / an (€)",
+        lblInterestRate: "Taux d'intérêt (%)",
+        lblNetReturn: "Rendement net (%)",
+        lblStartAge: "Âge de départ",
+        lblDeathAge: "Âge du décès",
+        kpiFinalWealth: "Fortune finale",
+        kpiTotalDebt: "À rembourser (SRD)",
+        kpiNetEstate: "Succession nette",
+        kpiTotalInterest: "Coût total (intérêts)",
+        kpiBreakevenReturn: "Point mort (rendement net)",
+        chartTitle: "Évolution de la fortune brute, de la dette et de la succession nette",
+        detailsTitle: "Détail par année",
+        colAge: "Âge",
+        colStartWealth: "Fortune début d'année",
+        colInterest: "Intérêts",
+        colBorrowed: "Montant emprunté",
+        colSRD: "SRD (dette cumulée)",
+        colEndWealth: "Fortune fin d'année",
+        colNet: "Succession nette",
+        dsWealth: "Fortune fin d'année",
+        dsDebt: "SRD (dette cumulée)",
+        dsNet: "Succession nette",
+        noCrossover: "Aucun dépassement de la dette avant le décès",
+        crossoverAt: (age) => `Dette > fortune dès ${age} ans`,
+        locale: "fr-BE"
+      },
+      en: {
+        title: "Buy, Borrow, Die Simulation",
+        subtitle: "Model wealth growth, cumulative debt, and break-even return until death.",
+        paramsTitle: "Scenario parameters",
+        lblInitialWealth: "Starting wealth (€)",
+        lblAnnualBorrow: "Annual amount borrowed (€)",
+        lblInterestRate: "Interest rate (%)",
+        lblNetReturn: "Net return (%)",
+        lblStartAge: "Starting age",
+        lblDeathAge: "Age at death",
+        kpiFinalWealth: "Final wealth",
+        kpiTotalDebt: "Debt to repay",
+        kpiNetEstate: "Net estate",
+        kpiTotalInterest: "Total cost (interest)",
+        kpiBreakevenReturn: "Break-even net return",
+        chartTitle: "Evolution of gross wealth, cumulative debt, and net estate",
+        detailsTitle: "Year-by-year breakdown",
+        colAge: "Age",
+        colStartWealth: "Beginning wealth",
+        colInterest: "Interest",
+        colBorrowed: "Amount borrowed",
+        colSRD: "Cumulative debt",
+        colEndWealth: "Ending wealth",
+        colNet: "Net estate",
+        dsWealth: "Ending wealth",
+        dsDebt: "Cumulative debt",
+        dsNet: "Net estate",
+        noCrossover: "Debt never exceeds wealth before death",
+        crossoverAt: (age) => `Debt > wealth at age ${age}`,
+        locale: "en-IE"
+      }
+    };
+
+    let currentLang = "fr";
+    let chart = null;
+
+    function fmtCurrency(value) {
+      return new Intl.NumberFormat(I18N[currentLang].locale, {
+        style: "currency",
+        currency: "EUR",
+        maximumFractionDigits: 0
+      }).format(value);
+    }
+
+    function fmtCompact(value) {
+      return new Intl.NumberFormat(I18N[currentLang].locale, {
+        notation: "compact",
+        compactDisplay: "short",
+        maximumFractionDigits: 2
+      }).format(value) + " €";
+    }
+
+    function simulate(params, overrideReturn = null) {
+      const { initialWealth, annualBorrow, interestRate, startAge, deathAge } = params;
+      const netReturn = overrideReturn !== null ? overrideReturn : params.netReturn;
+
+      const rows = [];
+      let wealthStart = initialWealth;
+      let srd = 0;
+      let totalInterest = 0;
+      let crossoverAge = null;
+
+      for (let age = startAge; age <= deathAge; age++) {
+        const borrowed = annualBorrow;
+        srd += borrowed;
+        const interest = srd * interestRate;
+        totalInterest += interest;
+        const wealthEnd = wealthStart * (1 + netReturn) - interest;
+        const netEstate = wealthEnd - srd;
+
+        if (crossoverAge === null && netEstate < 0) {
+          crossoverAge = age;
+        }
+
+        rows.push({ age, wealthStart, interest, borrowed, srd, wealthEnd, netEstate });
+        wealthStart = wealthEnd;
+      }
+
+      const last = rows[rows.length - 1] || { wealthEnd: initialWealth, srd: 0, netEstate: initialWealth };
+      return {
+        rows,
+        finalWealth: last.wealthEnd,
+        totalDebt: last.srd,
+        netEstate: last.netEstate,
+        totalInterest,
+        crossoverAge
+      };
+    }
+
+    function findBreakevenReturn(params) {
+      // Binary search for netReturn such that final netEstate == 0
+      let low = -0.5;
+      let high = 1.0;
+      if (simulate(params, low).netEstate > 0) return low;
+      if (simulate(params, high).netEstate < 0) return high;
+
+      for (let i = 0; i < 60; i++) {
+        const mid = (low + high) / 2;
+        if (simulate(params, mid).netEstate >= 0) {
+          high = mid;
+        } else {
+          low = mid;
+        }
+      }
+      return (low + high) / 2;
+    }
+
+    function getParams() {
+      const startAge = parseInt(document.getElementById("startAge").value, 10) || 0;
+      let deathAge = parseInt(document.getElementById("deathAge").value, 10) || startAge;
+      if (deathAge < startAge) deathAge = startAge;
+
+      return {
+        initialWealth: parseFloat(document.getElementById("initialWealth").value) || 0,
+        annualBorrow: parseFloat(document.getElementById("annualBorrow").value) || 0,
+        interestRate: (parseFloat(document.getElementById("interestRate").value) || 0) / 100,
+        netReturn: (parseFloat(document.getElementById("netReturn").value) || 0) / 100,
+        startAge,
+        deathAge
+      };
+    }
+
+    function applyTranslations() {
+      const t = I18N[currentLang];
+      document.documentElement.lang = currentLang;
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (typeof t[key] === "string") el.textContent = t[key];
+      });
+    }
+
+    function update() {
+      const t = I18N[currentLang];
+      const params = getParams();
+      const res = simulate(params);
+      const breakeven = findBreakevenReturn(params);
+
+      // Update KPIs
+      document.getElementById("valFinalWealth").textContent = fmtCompact(res.finalWealth);
+      document.getElementById("valFinalWealth").title = fmtCurrency(res.finalWealth);
+
+      document.getElementById("valTotalDebt").textContent = fmtCompact(res.totalDebt);
+      document.getElementById("valTotalDebt").title = fmtCurrency(res.totalDebt);
+
+      const netCard = document.getElementById("cardNetEstate");
+      netCard.classList.remove("positive", "negative");
+      netCard.classList.add(res.netEstate >= 0 ? "positive" : "negative");
+      document.getElementById("valNetEstate").textContent = fmtCompact(res.netEstate);
+      document.getElementById("valNetEstate").title = fmtCurrency(res.netEstate);
+
+      document.getElementById("valTotalInterest").textContent = fmtCompact(res.totalInterest);
+      document.getElementById("valTotalInterest").title = fmtCurrency(res.totalInterest);
+
+      document.getElementById("valBreakevenReturn").textContent = (breakeven * 100).toFixed(2) + " %";
+      document.getElementById("subBreakevenAge").textContent =
+        res.crossoverAge !== null ? t.crossoverAt(res.crossoverAge) : t.noCrossover;
+
+      // Update Table
+      const tbody = document.getElementById("detailBody");
+      tbody.innerHTML = res.rows
+        .map((r) => `
+          <tr class="${r.netEstate < 0 ? "breakeven-row" : ""}">
+            <td>${r.age}</td>
+            <td>${fmtCurrency(r.wealthStart)}</td>
+            <td>${fmtCurrency(r.interest)}</td>
+            <td>${fmtCurrency(r.borrowed)}</td>
+            <td>${fmtCurrency(r.srd)}</td>
+            <td>${fmtCurrency(r.wealthEnd)}</td>
+            <td class="${r.netEstate >= 0 ? "pos" : "neg"}">${fmtCurrency(r.netEstate)}</td>
+          </tr>
+        `)
+        .join("");
+
+      // Update Chart
+      const labels = res.rows.map((r) => r.age);
+      const wealthData = res.rows.map((r) => r.wealthEnd);
+      const debtData = res.rows.map((r) => r.srd);
+      const netData = res.rows.map((r) => r.netEstate);
+
+      if (chart) {
+        chart.data.labels = labels;
+        chart.data.datasets[0].label = t.dsWealth;
+        chart.data.datasets[0].data = wealthData;
+        chart.data.datasets[1].label = t.dsDebt;
+        chart.data.datasets[1].data = debtData;
+        chart.data.datasets[2].label = t.dsNet;
+        chart.data.datasets[2].data = netData;
+        chart.update();
+      } else {
+        const ctx = document.getElementById("bbdChart").getContext("2d");
+        chart = new Chart(ctx, {
+          type: "line",
+          data: {
+            labels,
+            datasets: [
+              {
+                label: t.dsWealth,
+                data: wealthData,
+                borderColor: "#1d4ed8",
+                backgroundColor: "rgba(29, 78, 216, 0.08)",
+                borderWidth: 2.5,
+                tension: 0.2,
+                pointRadius: 0
+              },
+              {
+                label: t.dsDebt,
+                data: debtData,
+                borderColor: "#dc2626",
+                backgroundColor: "rgba(220, 38, 38, 0.08)",
+                borderWidth: 2,
+                borderDash: [5, 5],
+                tension: 0.2,
+                pointRadius: 0
+              },
+              {
+                label: t.dsNet,
+                data: netData,
+                borderColor: "#059669",
+                backgroundColor: "rgba(5, 150, 105, 0.1)",
+                borderWidth: 2.5,
+                fill: true,
+                tension: 0.2,
+                pointRadius: 0
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+              legend: { position: "top" },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => `${ctx.dataset.label}: ${fmtCurrency(ctx.parsed.y)}`
+                }
+              }
+            },
+            scales: {
+              x: {
+                title: { display: true, text: t.colAge }
+              },
+              y: {
+                ticks: {
+                  callback: (val) => fmtCompact(val)
+                }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    document.querySelectorAll("input").forEach((input) => {
+      input.addEventListener("input", update);
+    });
+
+    document.querySelectorAll(".lang-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".lang-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentLang = btn.getAttribute("data-lang");
+        applyTranslations();
+        if (chart) chart.options.scales.x.title.text = I18N[currentLang].colAge;
+        update();
+      });
+    });
+
+    applyTranslations();
+    update();
+  </script>
+</body>
+</html>
