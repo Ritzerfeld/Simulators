@@ -257,12 +257,12 @@
       <p style="margin:0 0 8px">
         <label for="pres-metric" id="t-metric-label"></label>
         <select id="pres-metric" onchange="render()">
-          <option value="perf" selected></option>
+          <option value="perf"></option>
           <option value="vol"></option>
           <option value="inf"></option>
           <option value="bnd"></option>
           <option value="gs"></option>
-          <option value="sh"></option>
+          <option value="sh" selected></option>
         </select>
       </p>
       <div class="chart-box tall">
@@ -282,7 +282,7 @@
   </div>
 
   <div class="card">
-    <h2 id="t-sec-party" style="margin-top:0">Comparaison Démocrates vs Républicains (formules dynamiques)</h2>
+    <h2 id="t-sec-party" style="margin-top:0">Comparaison détaillée</h2>
     <div class="table-wrap">
       <table>
         <thead id="party-thead"></thead>
@@ -309,7 +309,7 @@ const I18N = {
     real: "Réel",
     nominal: "Nominal",
     dateLabel: "Date de début :",
-    secParty: "Comparaison Démocrates vs Républicains",
+    secParty: "Comparaison détaillée",
     secPres: "Détail par Président (dynamique selon le mode Réel / Nominal)",
     dem: "Démocrates",
     rep: "Républicains",
@@ -323,9 +323,10 @@ const I18N = {
       `SHARPE ${m.toUpperCase()} (DÉM.)`, `SHARPE ${m.toUpperCase()} (RÉP.)`
     ],
     partyHeaders: [
-      "Indicateur", "Démocrates (Mensuel)", "Républicains (Mensuel)",
-      "Démocrates (Annualisé)", "Républicains (Annualisé)", "Écart (Dém. − Rép. / an)",
-      "Écart-type Dém. / an", "Écart-type Rép. / an", "Sharpe Dém. (vs GS10)", "Sharpe Rép. (vs GS10)"
+      "Indicateur", "Démocrates (Mensuel)", "Républicains (Mensuel)", "Écart mensuel (Dém. − Rép.)",
+      "Démocrates (Annualisé)", "Républicains (Annualisé)", "Écart annualisé (Dém. − Rép.)",
+      "Écart-type Dém. / an", "Écart-type Rép. / an", "Écart de volatilité (Dém. − Rép.)",
+      "Sharpe Dém. (vs GS10)", "Sharpe Rép. (vs GS10)", "Écart de Sharpe (Dém. − Rép.)"
     ],
     rows: {
       spReal: "S&P 500 réel",
@@ -335,9 +336,8 @@ const I18N = {
       gs10: "Taux long GS10 (nominal)"
     },
     presHeaders: (m) => [
-      "Président", "Parti", "Mois", `S&P ${m} / an`,
-      "S&P Réel / an", "S&P Nominal / an", "Inflation / an",
-      `Oblig. 10a ${m} / an`, "GS10 moy.", `Écart-type ${m} / an`, `Sharpe ${m} (vs GS10)`
+      "Président", "Parti", "Mois", `S&P ${m} / an`, `Écart-type ${m} / an`, `Sharpe ${m} (vs GS10)`,
+      "Inflation / an", `Oblig. 10a ${m} / an`, "GS10 moy."
     ],
     chart1Title: (m) => `Comparaison Démocrates vs Républicains (Mode ${m})`,
     chart1Labels: (m) => [
@@ -360,7 +360,7 @@ const I18N = {
     real: "Real",
     nominal: "Nominal",
     dateLabel: "Start date:",
-    secParty: "Democrats vs Republicans Comparison",
+    secParty: "Detailed comparison",
     secPres: "Breakdown by President (dynamic by Real / Nominal mode)",
     dem: "Democrats",
     rep: "Republicans",
@@ -374,9 +374,10 @@ const I18N = {
       `${m.toUpperCase()} SHARPE (DEM.)`, `${m.toUpperCase()} SHARPE (REP.)`
     ],
     partyHeaders: [
-      "Metric", "Democrats (Monthly)", "Republicans (Monthly)",
-      "Democrats (Annualized)", "Republicans (Annualized)", "Spread (Dem. − Rep. / yr)",
-      "Dem. Std Dev / yr", "Rep. Std Dev / yr", "Dem. Sharpe (vs GS10)", "Rep. Sharpe (vs GS10)"
+      "Metric", "Democrats (Monthly)", "Republicans (Monthly)", "Monthly spread (Dem. − Rep.)",
+      "Democrats (Annualized)", "Republicans (Annualized)", "Annualized spread (Dem. − Rep.)",
+      "Dem. Std Dev / yr", "Rep. Std Dev / yr", "Volatility spread (Dem. − Rep.)",
+      "Dem. Sharpe (vs GS10)", "Rep. Sharpe (vs GS10)", "Sharpe spread (Dem. − Rep.)"
     ],
     rows: {
       spReal: "S&P 500 real",
@@ -386,9 +387,8 @@ const I18N = {
       gs10: "Long rate GS10 (nominal)"
     },
     presHeaders: (m) => [
-      "President", "Party", "Months", `S&P ${m} / yr`,
-      "S&P Real / yr", "S&P Nominal / yr", "Inflation / yr",
-      `${m} 10Y Bonds / yr`, "Avg GS10", `${m} Std Dev / yr`, `${m} Sharpe (vs GS10)`
+      "President", "Party", "Months", `S&P ${m} / yr`, `${m} Std Dev / yr`, `${m} Sharpe (vs GS10)`,
+      "Inflation / yr", `${m} 10Y Bonds / yr`, "Avg GS10"
     ],
     chart1Title: (m) => `Democrats vs Republicans Comparison (${m} mode)`,
     chart1Labels: (m) => [
@@ -553,18 +553,22 @@ function render() {
     [t.rows.bond(modeLabel), dBnd, rBnd, null, null],
     [t.rows.gs10,   dGs,  rGs,  null, null],
   ];
+  const gap = (x, y) => x === null || y === null ? null : x - y;
   document.getElementById("party-tbody").innerHTML = pRows.map(([name, d, r, sd, sr], idx) => `
     <tr class="${idx % 2 ? "zebra" : ""}">
       <td class="left">${name}</td>
       <td>${fmtPct(d.m)}</td>
       <td>${fmtPct(r.m)}</td>
+      <td class="bold">${fmtPct(gap(d.m, r.m))}</td>
       <td class="bold">${fmtPct(d.a)}</td>
       <td class="bold">${fmtPct(r.a)}</td>
-      <td class="bold">${fmtPct(d.a !== null && r.a !== null ? d.a - r.a : null)}</td>
+      <td class="bold">${fmtPct(gap(d.a, r.a))}</td>
       <td>${fmtPct(d.std)}</td>
       <td>${fmtPct(r.std)}</td>
-      <td class="bold">${sd === null ? "—" : fmtNum(sd)}</td>
-      <td class="bold">${sr === null ? "—" : fmtNum(sr)}</td>
+      <td class="bold">${fmtPct(gap(d.std, r.std))}</td>
+      <td>${sd === null ? "—" : fmtNum(sd)}</td>
+      <td>${sr === null ? "—" : fmtNum(sr)}</td>
+      <td class="bold">${sd === null || sr === null ? "—" : fmtNum(sd - sr)}</td>
     </tr>
   `).join("");
 
@@ -587,6 +591,17 @@ function render() {
   const minSel = Math.min(...selVals, 0), maxSel = Math.max(...selVals, 0.01);
   const minSh  = Math.min(...shVals, 0),  maxSh  = Math.max(...shVals, 0.01);
 
+  const volVals = presStats.map(p => p.sel.std).filter(v => v !== null);
+  const minVol = Math.min(...volVals), maxVol = Math.max(...volVals);
+  // Dégradé inversé : vert = volatilité faible, rouge = volatilité élevée
+  const volColor = (v, lo, hi) => {
+    if (v === null) return "transparent";
+    const x = hi > lo ? (v - lo) / (hi - lo) : 0.5;
+    const end = x < 0.5 ? [134, 239, 172] : [252, 165, 165];
+    const k = Math.abs(x - 0.5) * 2;
+    return `rgb(${end.map(c => Math.round(255 + k * (c - 255))).join(",")})`;
+  };
+
   document.getElementById("pres-thead").innerHTML =
     `<tr>${t.presHeaders(modeLabel).map(h => `<th class="slate">${h}</th>`).join("")}</tr>`;
 
@@ -598,13 +613,11 @@ function render() {
         <td class="center">${isDem ? t.demParty : t.repParty}</td>
         <td class="center">${p.n}</td>
         <td class="bold" style="background:${heatColor(p.sel.a, minSel, maxSel)}">${fmtPct(p.sel.a, 1)}</td>
-        <td>${fmtPct(p.spR.a, 1)}</td>
-        <td>${fmtPct(p.spN.a, 1)}</td>
+        <td class="bold" style="background:${volColor(p.sel.std, minVol, maxVol)}">${fmtPct(p.sel.std, 1)}</td>
+        <td class="bold" style="background:${heatColor(p.sh, minSh, maxSh)}">${fmtNum(p.sh, 2)}</td>
         <td>${fmtPct(p.inf.a, 1)}</td>
         <td>${fmtPct(p.bnd.a, 1)}</td>
         <td>${fmtPct(p.gs.a, 1)}</td>
-        <td>${fmtPct(p.sel.std, 1)}</td>
-        <td class="bold" style="background:${heatColor(p.sh, minSh, maxSh)}">${fmtNum(p.sh, 2)}</td>
       </tr>
     `;
   }).join("");
@@ -678,7 +691,7 @@ function render() {
   };
   const picker = document.getElementById("pres-metric");
   Array.from(picker.options || []).forEach(o => { o.textContent = metrics[o.value][0]; });
-  const key = metrics[picker.value] ? picker.value : "perf";
+  const key = metrics[picker.value] ? picker.value : "sh";
   const [mName, mMode, mGet] = metrics[key];
   const isRatio = key === "sh";
   const mTitle = `${mName} ${mMode}`.trim();
