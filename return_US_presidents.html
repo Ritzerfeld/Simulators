@@ -254,6 +254,17 @@
     </div>
     <div class="card">
       <h2 id="t-chart2-title" style="margin-top:0">S&P 500 annualisé par Président</h2>
+      <p style="margin:0 0 8px">
+        <label for="pres-metric" id="t-metric-label"></label>
+        <select id="pres-metric" onchange="render()">
+          <option value="perf" selected></option>
+          <option value="vol"></option>
+          <option value="inf"></option>
+          <option value="bnd"></option>
+          <option value="gs"></option>
+          <option value="sh"></option>
+        </select>
+      </p>
       <div class="chart-box tall">
         <canvas id="chart-pres"></canvas>
       </div>
@@ -655,9 +666,29 @@ function render() {
     }
   });
 
-  // Chart 2: Horizontal Bar by President
+  // Chart 2: Horizontal Bar by President (indicateur au choix)
+  const fr = lang === "fr";
+  const metrics = {
+    perf: [fr ? "Performance S&P 500" : "S&P 500 return", modeLabel, p => p.sel.a],
+    vol:  [fr ? "Volatilité S&P 500" : "S&P 500 volatility", modeLabel, p => p.sel.std],
+    inf:  ["Inflation (CPI)", "", p => p.inf.a],
+    bnd:  [fr ? "Obligations 10 ans" : "10-year bonds", modeLabel, p => p.bnd.a],
+    gs:   [fr ? "Taux long GS10" : "Long rate GS10", "(nominal)", p => p.gs.a],
+    sh:   [fr ? "Ratio de Sharpe (vs GS10)" : "Sharpe ratio (vs GS10)", modeLabel, p => p.sh]
+  };
+  const picker = document.getElementById("pres-metric");
+  Array.from(picker.options || []).forEach(o => { o.textContent = metrics[o.value][0]; });
+  const key = metrics[picker.value] ? picker.value : "perf";
+  const [mName, mMode, mGet] = metrics[key];
+  const isRatio = key === "sh";
+  const mTitle = `${mName} ${mMode}`.trim();
+  document.getElementById("t-metric-label").textContent = fr ? "Afficher : " : "Show: ";
+  document.getElementById("t-chart2-title").textContent = `${mTitle} ${fr ? "par Président" : "by President"}`;
   const c2Labels = presStats.map(p => p.name);
-  const c2Vals = presStats.map(p => p.sel.a === null ? 0 : +(p.sel.a * 100).toFixed(2));
+  const c2Vals = presStats.map(p => {
+    const v = mGet(p);
+    return v === null || !Number.isFinite(v) ? null : +(isRatio ? v : v * 100).toFixed(2);
+  });
   const c2Colors = presStats.map(p => p.party === "Démocrate" ? "#1D4ED8" : "#DC2626");
 
   if (chartPres) chartPres.destroy();
@@ -666,7 +697,7 @@ function render() {
     data: {
       labels: c2Labels,
       datasets: [{
-        label: `S&P 500 ${modeLabel} / an (%)`,
+        label: mTitle,
         data: c2Vals,
         backgroundColor: c2Colors,
         borderRadius: 3
@@ -680,13 +711,13 @@ function render() {
         legend: { display: false },
         tooltip: {
           callbacks: {
-            label: ctx => `${ctx.raw.toFixed(1).replace(".", lang === "fr" ? "," : ".")} %`
+            label: ctx => ctx.raw === null ? "—" : `${ctx.raw.toFixed(isRatio ? 2 : 1).replace(".", fr ? "," : ".")}${isRatio ? "" : " %"}`
           }
         }
       },
       scales: {
         x: {
-          ticks: { callback: v => v + " %" }
+          ticks: { callback: v => isRatio ? v : v + " %" }
         }
       }
     }
